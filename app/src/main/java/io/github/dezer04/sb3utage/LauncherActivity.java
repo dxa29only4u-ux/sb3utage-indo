@@ -320,7 +320,38 @@ public final class LauncherActivity extends Activity {
             if (!warnOldGpu(play)) play.run();
             return;
         }
+        if (!prelaunchShown) {
+            showPrelaunchMenu();
+            return;
+        }
         launch();
+    }
+
+    private boolean prelaunchShown;
+
+    /** Prelaunch menu: Start, Patches, About. Shown once per launch. */
+    private void showPrelaunchMenu() {
+        prelaunchShown = true;
+        if (isFinishing()) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(APP)
+                .setItems(new String[]{
+                        "\u25B6  " + Tr.t("Start game"),
+                        Tr.t("Patches"),
+                        Tr.t("About")}, (dialog, which) -> {
+                    if (which == 0) {
+                        launch();
+                        return;
+                    }
+                    // Back to the main page; the menu comes back on the next Play.
+                    prelaunchShown = false;
+                    playChosen = false;
+                    if (which == 2) Credits.show(this);
+                    refresh();
+                    home.reload();
+                })
+                .setCancelable(false)
+                .show();
     }
 
     /** Into the game; this screen goes. */
