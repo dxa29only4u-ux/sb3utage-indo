@@ -17,12 +17,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK and NDK packages
+      - name: Install Android packages (preinstalled SDK on the runner)
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          SDK=/usr/local/lib/android/sdk
+          SDKMANAGER=$SDK/cmdline-tools/latest/bin/sdkmanager
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=$(ls -d $SDK/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --sdk_root=$SDK --licenses >/dev/null
+          "$SDKMANAGER" --sdk_root=$SDK "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
