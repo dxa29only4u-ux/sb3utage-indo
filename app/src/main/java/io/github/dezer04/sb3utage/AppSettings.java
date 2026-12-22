@@ -463,6 +463,12 @@ final class AppSettings {
         final String[] keys = {"color_brightness", "color_contrast", "color_saturation", "color_gamma"};
         prefs.edit().putInt(keys[which], Math.max(0, Math.min(100, value))).putInt("color_preset", COLOR_CUSTOM).commit();
     }
+    boolean animeBloom() { return prefs.getBoolean("anime_bloom", false); }
+    boolean animeSharpen() { return prefs.getBoolean("anime_sharpen", false); }
+    boolean animeVibrant() { return prefs.getBoolean("anime_vibrant", false); }
+    void setAnimeBloom(boolean on) { prefs.edit().putBoolean("anime_bloom", on).commit(); }
+    void setAnimeSharpen(boolean on) { prefs.edit().putBoolean("anime_sharpen", on).commit(); }
+    void setAnimeVibrant(boolean on) { prefs.edit().putBoolean("anime_vibrant", on).commit(); }
     void setFxaa(boolean on) { prefs.edit().putBoolean("fxaa", on).commit(); }
 
     int touchCameraSensitivity() { return prefs.getInt("touch_camera_sensitivity", 1); }
