@@ -20,7 +20,8 @@ $cmake = Join-Path $tp 'cmake\bin\cmake.exe'
 $ninja = Join-Path $tp 'ninja\ninja.exe'
 $deps = Join-Path $tp 'deps'
 function P([string]$p) { [IO.Path]::GetFullPath($p).Replace('\', '/') }
-$env:PATH = "$(Split-Path $cmake);$(Split-Path $ninja);$env:SystemRoot\System32;$env:SystemRoot"
+$git = (Get-Command git.exe -ErrorAction Stop).Source
+$env:PATH = "$(Split-Path $cmake);$(Split-Path $ninja);$(Split-Path $git);$env:SystemRoot\System32;$env:SystemRoot"
 
 if ($Mode -eq 'configure') {
     if (-not (Test-Path (Join-Path $Ndk 'build\cmake\android.toolchain.cmake'))) { throw "NDK not found: $Ndk" }
