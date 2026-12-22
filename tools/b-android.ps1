@@ -31,7 +31,7 @@ if ($Mode -eq 'configure') {
         '-DCMAKE_POLICY_DEFAULT_CMP0168=NEW', '-DFETCHCONTENT_FULLY_DISCONNECTED=OFF',
         "-DMKW_TRANSLATED_COMPILE_JOBS=$TranslatedJobs") + $Extra
     foreach ($d in Get-ChildItem -LiteralPath $deps -Directory) {
-        if ($d.Name -eq 'mbedtls') { $a += "-DFETCHCONTENT_SOURCE_DIR_MKW_MBEDTLS_UPSTREAM=$(P $d.FullName)"; continue }
+        if ($d.Name -eq 'mbedtls') { continue }
         if ($d.Name -in @('native_prebuilt', 'cppwinrt', 'dawn_prebuilt', 'dawn_prebuilt_android')) { continue }
         $a += "-DFETCHCONTENT_SOURCE_DIR_$($d.Name.ToUpperInvariant())=$(P $d.FullName)"
     }
