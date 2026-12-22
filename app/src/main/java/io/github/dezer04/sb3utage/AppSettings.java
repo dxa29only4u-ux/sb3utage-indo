@@ -467,7 +467,7 @@ final class AppSettings {
     private static final String[] EFFECT_KEYS = {"bloom_intensity", "bloom_threshold", "bloom_radius", "bloom_softness", "sharpen_strength"};
     int effectLevel(int which) { return prefs.getInt(EFFECT_KEYS[which], EFFECT_DEFAULTS[which]); }
     void setEffectLevel(int which, int value) {
-        prefs.edit().putInt(EFFECT_KEYS[which], Math.max(0, Math.min(100, value)).apply();
+        prefs.edit().putInt(EFFECT_KEYS[which], Math.max(0, Math.min(100, value))).apply();
     }
     void resetEffectLevels() {
         android.content.SharedPreferences.Editor e = prefs.edit();
