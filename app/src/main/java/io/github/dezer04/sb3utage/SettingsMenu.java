@@ -311,20 +311,20 @@ final class SettingsMenu {
             final int which = i;
             sliderRow(names[i], levels, Math.round(values[i] / 5f), plain, step -> settings.setColorLevel(which, step * 5));
         }
-        toggleRow("Anime Vibrant", "Boost colour saturation by 30%. Requires Upscaler Off.",
+        toggleRow("Anime Vibrant", "Selective vibrance: boosts muted colours while restraining already-vivid colours. Requires Upscaler Off.",
                 settings.animeVibrant(), plain, on -> settings.setAnimeVibrant(on));
         toggleRow("Soft Bloom", "Lightweight highlight glow. Requires Upscaler Off.",
                 settings.animeBloom(), plain, on -> settings.setAnimeBloom(on));
         toggleRow("Sharpening", "Edge sharpening. Requires Upscaler Off.",
                 settings.animeSharpen(), plain, on -> settings.setAnimeSharpen(on));
         final String[] effectNames = {Tr.t("Bloom Intensity"), Tr.t("Bloom Threshold"), Tr.t("Bloom Radius"),
-                Tr.t("Bloom Softness"), Tr.t("Sharpening Strength")};
+                Tr.t("Bloom Softness"), Tr.t("Sharpening Strength"), Tr.t("Vibrance Intensity")};
         for (int i = 0; i < effectNames.length; ++i) {
             final int which = i;
             sliderRow(effectNames[i], levels, Math.round(settings.effectLevel(i) / 5f), plain,
                     step -> settings.setEffectLevel(which, step * 5));
         }
-        actionRow(Tr.t("Reset Effect Levels"), Tr.t("Restore bloom and sharpening sliders to defaults."),
+        actionRow(Tr.t("Reset Effect Levels"), Tr.t("Restore bloom, sharpening and vibrance sliders to defaults."),
                 Tr.t("Reset"), () -> { settings.resetEffectLevels(); show(section); });
         toggleRow(Tr.t("Smooth Edges (FXAA)"), plain
                         ? Tr.t("Smooths jagged edges, as Dolphin's FXAA. Costs a little GPU: on weaker phones (PowerVR, "
