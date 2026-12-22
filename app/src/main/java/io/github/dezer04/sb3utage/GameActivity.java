@@ -66,6 +66,7 @@ public final class GameActivity extends SDLActivity
     static native void nativeSetDisableFog(boolean disabled);
     static native void nativeSetReduceEffects(boolean on);
     /** Settings > Display > Screen Colours: brightness, contrast, saturation, gamma 0-100 (50 = as drawn), FXAA. */
+    static native void nativeSetScreenEffects(boolean bloom, boolean sharpen);
     static native void nativeSetColorAdjust(int brightness, int contrast, int saturation, int gamma, boolean fxaa);
 
     /** Settings > Controls > Gamepad Buttons (GamepadButtons): "a=b,b=a,...", "" = the default layout. */
@@ -1398,7 +1399,9 @@ public final class GameActivity extends SDLActivity
             Log.e(TAG, "effects bridge missing from libmain.so", e);
         }
         try {
-            nativeSetColorAdjust(settings.colorBrightness(), settings.colorContrast(), settings.colorSaturation(),
+            nativeSetScreenEffects(settings.animeBloom(), settings.animeSharpen());
+            nativeSetColorAdjust(settings.colorBrightness(), settings.colorContrast(),
+                    settings.animeVibrant() ? Math.min(100, settings.colorSaturation() + 15) : settings.colorSaturation(),
                     settings.colorGamma(), settings.fxaa());
         } catch (UnsatisfiedLinkError e) {
             Log.e(TAG, "screen colours bridge missing from libmain.so", e);
