@@ -44,6 +44,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.1.0"
+
       - name: Install project toolchain and pinned dependencies
         shell: pwsh
         run: |
@@ -62,11 +67,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "NDK installation failed: $LASTEXITCODE" }
           }
           "ANDROID_NDK_HOME=$ndk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
 
       - name: Configure native Android build
         shell: pwsh
