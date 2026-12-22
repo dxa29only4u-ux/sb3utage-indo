@@ -54,6 +54,11 @@ bool RestartGame() {
 
 } // namespace AndroidBridge
 
+extern "C" void aurora_set_effect_levels(int, int, int, int, int);
+JNIEXPORT void JNICALL Java_io_github_dezer04_sb3utage_GameActivity_nativeSetEffectLevels(
+    JNIEnv*, jclass, jint intensity, jint threshold, jint radius, jint softness, jint strength) {
+    aurora_set_effect_levels(intensity, threshold, radius, softness, strength);
+}
 extern "C" void aurora_set_screen_effects(bool bloom, bool sharpen);
 
 extern "C" {
