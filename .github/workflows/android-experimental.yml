@@ -141,7 +141,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           ./tools/b-android.ps1 -Mode build -Ndk $env:ANDROID_NDK_HOME -Jobs 4
           if ($LASTEXITCODE -ne 0) {
-            Get-Content generated\b\build.log -Tail 200 | Write-Host
+            Write-Host '===== FULL NINJA BUILD LOG (including first failing command) ====='
+            if (Test-Path generated\b\build.log) {
+              Get-Content generated\b\build.log | Write-Host
+              Write-Host '===== ERROR MATCHES ====='
+              Select-String -Path generated\b\build.log -Pattern 'FAILED:|fatal error:|error:|undefined reference|ld.lld:|clang: error|clang\+\+: error|ninja: error' -Context 3,8 | ForEach-Object { $_.ToString(); $_.Context.PreContext; $_.Context.PostContext }
+            } else {
+              Write-Host 'generated\b\build.log was not created.'
+            }
             throw "Native build failed"
           }
 
