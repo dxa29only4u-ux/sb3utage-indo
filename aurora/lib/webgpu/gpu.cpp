@@ -883,19 +883,31 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
     if (grade.flags.x > 0.5) {
         color = fxaa(in.uv);
     }
-    // Optional single-pass effects: four neighboring taps, no extra render target.
-    if (grade.flags.y > 0.5 || grade.flags.z > 0.5) {
+    // Single-pass bloom: a soft-knee bright pass with a wider, weighted
+    // eight-tap kernel. No additional render targets or blur passes.
+    if (grade.flags.z > 0.5) {
         let px = 1.5 / vec2<f32>(textureDimensions(efb_texture));
         let blur = 0.25 * (grade_tap(in.uv + vec2<f32>(px.x, 0.0)) +
                            grade_tap(in.uv - vec2<f32>(px.x, 0.0)) +
                            grade_tap(in.uv + vec2<f32>(0.0, px.y)) +
                            grade_tap(in.uv - vec2<f32>(0.0, px.y)));
-        if (grade.flags.z > 0.5) {
-            color = clamp(color + 0.35 * (color - blur), vec3<f32>(0.0), vec3<f32>(1.0));
+        color = clamp(color + 0.35 * (color - blur), vec3<f32>(0.0), vec3<f32>(1.0));
+    }
+    if (grade.flags.y > 0.5) {
+        let px = 4.0 / vec2<f32>(textureDimensions(efb_texture));
+        let offsets = array<vec2<f32>, 8>(
+            vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0),
+            vec2<f32>(0.0, 1.0), vec2<f32>(0.0, -1.0),
+            vec2<f32>(0.7071, 0.7071), vec2<f32>(-0.7071, 0.7071),
+            vec2<f32>(0.7071, -0.7071), vec2<f32>(-0.7071, -0.7071));
+        var glow = vec3<f32>(0.0);
+        for (var i = 0u; i < 8u; i = i + 1u) {
+            let sampleColor = grade_tap(in.uv + offsets[i] * px);
+            let luma = dot(sampleColor, vec3<f32>(0.2126, 0.7152, 0.0722));
+            let knee = smoothstep(0.45, 0.85, luma);
+            glow += sampleColor * knee;
         }
-        if (grade.flags.y > 0.5) {
-            color += 0.20 * max(blur - vec3<f32>(0.65), vec3<f32>(0.0));
-        }
+        color += glow * (0.40 / 8.0);
     }
     let bright = color * grade.adjust.x;
     let luma = dot(bright, vec3<f32>(0.2125, 0.7154, 0.0721));
