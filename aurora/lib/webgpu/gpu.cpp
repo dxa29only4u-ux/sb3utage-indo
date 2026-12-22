@@ -1054,7 +1054,7 @@ bool prepare_color_grade() noexcept {
   }
   std::lock_guard lock(g_gradeMutex);
   const bool active = g_grade.fxaa || g_grade.bloom || g_grade.sharpen || g_grade.brightness != 50 || g_grade.contrast != 50 ||
-                      g_grade.saturation != 50 || g_grade.gamma != 50;
+                      g_grade.saturation != 50 || g_grade.gamma != 50 || g_grade.vibrance > 0;
   if (active && g_grade.dirty) {
     // 0-100 with 50 as drawn: factors 0-2 for brightness, contrast and saturation, gamma 0.5-2.
     const float gamma = std::pow(2.f, (static_cast<float>(g_grade.gamma) - 50.f) / 50.f);
