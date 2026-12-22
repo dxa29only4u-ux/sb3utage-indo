@@ -87,6 +87,27 @@ jobs:
           }
           "ANDROID_NDK_HOME=$ndk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      - name: Prepare game translation and Android hook dependency
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git clone --recursive https://github.com/bylaws/libadrenotools.git third_party/src/libadrenotools
+          if ($LASTEXITCODE -ne 0) { throw 'Hook clone failed' }
+          git -C third_party/src/libadrenotools checkout 8fae8ce254dfc1344527e05301e43f37dea2df80
+          if ($LASTEXITCODE -ne 0) { throw 'Hook checkout failed' }
+          git -C third_party/src/libadrenotools submodule update --init --recursive
+          if ($LASTEXITCODE -ne 0) { throw 'Hook submodules failed' }
+          dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Translator build failed' }
+          $tr = 'translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll'
+          $project = 'config/utage/recomp.yml'
+          dotnet $tr translate-recursive 0x80004050 --project $project --outdir generated/functions --output-metadata generated/base_translation_output.json --production-source-bundle generated/base_translation_sources.bin --no-function-files --prune-stale --threads 4
+          if ($LASTEXITCODE -ne 0) { throw 'Translation failed' }
+          dotnet $tr generate-data-init --project $project
+          if ($LASTEXITCODE -ne 0) { throw 'Data init failed' }
+          dotnet $tr emit-build-shards --project $project --base-metadata generated/base_translation_output.json --base-functions-dir generated/functions --native-source-dir runtime/src --out generated/build_shards
+          if ($LASTEXITCODE -ne 0) { throw 'Shard generation failed' }
+
       - name: Configure native Android build
         shell: pwsh
         run: |
