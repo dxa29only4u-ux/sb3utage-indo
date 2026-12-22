@@ -772,7 +772,7 @@ static struct {
   int brightness = 50, contrast = 50, saturation = 50, gamma = 50;
   bool fxaa = false;
   bool bloom = false, sharpen = false;
-  int intensity = 40, threshold = 45, radius = 40, softness = 50, strength = 35;
+  int intensity = 40, threshold = 45, radius = 40, softness = 50, strength = 35, vibrance = 40;
   bool dirty = true;
 } g_grade;
 
@@ -914,7 +914,16 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         color += glow * (grade.effects.x / 8.0);
     }
-    let bright = color * grade.adjust.x;
+    // Selective vibrance: lift muted colours more than already-saturated ones.
+    // Chroma is max(R,G,B)-min(R,G,B); the smooth attenuation avoids clipping vivid
+    // colours while preserving their hue. Intensity 0 disables the operation.
+    let maxChannel = max(color.r, max(color.g, color.b));
+    let minChannel = min(color.r, min(color.g, color.b));
+    let chroma = maxChannel - minChannel;
+    let vibranceGain = grade.extra.y * 0.75 * (1.0 - smoothstep(0.06, 0.55, chroma));
+    let vibrant = mix(vec3<f32>(dot(color, vec3<f32>(0.2125, 0.7154, 0.0721))), color,
+                      1.0 + vibranceGain);
+    let bright = vibrant * grade.adjust.x;
     let luma = dot(bright, vec3<f32>(0.2125, 0.7154, 0.0721));
     let saturated = mix(vec3<f32>(luma), bright, grade.adjust.z);
     let contrasted = mix(vec3<f32>(0.5), saturated, grade.adjust.y);
@@ -1054,7 +1063,7 @@ bool prepare_color_grade() noexcept {
                    static_cast<float>(g_grade.saturation) / 50.f, 1.f / gamma},
         .flags = {g_grade.fxaa ? 1.f : 0.f, g_grade.bloom ? 1.f : 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
         .effects = {g_grade.intensity / 100.f, g_grade.threshold / 100.f, g_grade.radius / 10.f, 0.05f + g_grade.softness / 100.f * 0.7f},
-        .extra = {g_grade.strength / 100.f, 0.f, 0.f, 0.f},
+        .extra = {g_grade.strength / 100.f, g_grade.vibrance / 100.f, 0.f, 0.f},
     };
     g_queue.WriteBuffer(g_GradeBuffer, 0, &uniform, sizeof(uniform));
     g_grade.dirty = false;
@@ -1934,7 +1943,7 @@ extern "C" bool aurora_vk_no_background_pipeline_builds();
 extern "C" void aurora_vk_stop_background_pipeline_builds();
 #endif
 
-extern "C" void aurora_set_effect_levels(int intensity, int threshold, int radius, int softness, int strength) {
+extern "C" void aurora_set_effect_levels(int intensity, int threshold, int radius, int softness, int strength, int vibrance) {
   std::lock_guard lock(g_gradeMutex);
   auto level = [](int v) { return std::clamp(v, 0, 100); };
   g_grade.intensity = level(intensity);
@@ -1942,6 +1951,7 @@ extern "C" void aurora_set_effect_levels(int intensity, int threshold, int radiu
   g_grade.radius = level(radius);
   g_grade.softness = level(softness);
   g_grade.strength = level(strength);
+  g_grade.vibrance = level(vibrance);
   g_grade.dirty = true;
 }
 
