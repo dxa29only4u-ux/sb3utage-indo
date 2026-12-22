@@ -42,7 +42,10 @@ jobs:
           $uri.Query = (($uri.Query.TrimStart('?') -split '&' | Where-Object { $_ -and $_ -notmatch '^dl=' }) + 'dl=1') -join '&'
           Invoke-WebRequest -Uri $uri.Uri.AbsoluteUri -OutFile 'assets/utage/sys/main.dol'
           $size = (Get-Item 'assets/utage/sys/main.dol').Length
-          if ($size -ne 9419832) { throw "Unexpected main.dol size: $size bytes" }
+          $hash = (Get-FileHash 'assets/utage/sys/main.dol' -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Downloaded main.dol: $size bytes; SHA256: $hash"
+          $expected = 'adcad25784306e76982c54664f70097f2bf49e97ad28a5701fb57023e95ee44b'
+          if ($hash -ne $expected) { throw "main.dol does not match config/utage/recomp.yml SHA256" }
 
       - name: Set up Java
         uses: actions/setup-java@v4
