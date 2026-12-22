@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script>/* On GitHub Pages only: the Mod Studio lives at tools.basaraserver.ai.id (?github stays here) */if (location.hostname === 'dezer04.github.io' && !/[?&]github\b/.test(location.search)) location.replace('https://tools.basaraserver.ai.id/modstudio/panduan.html' + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panduan Mod Studio SB3Utage</title>
 <meta name="description" content="Panduan singkat Mod Studio SB3Utage (Beta): buka game milikmu, ubah warna dan tekstur karakter, edit tekstur dari peta, menu, dan cutscene, lalu ekspor mod untuk SB3Utage, Dolphin, dan Wii.">
@@ -71,7 +72,7 @@ kbd { font: 13px var(--mono); border: 1px solid var(--line-strong); border-botto
     <div class="wrap">
       <p class="eyebrow">Panduan · Beta</p>
       <h1>Panduan <em>Mod Studio</em></h1>
-      <p class="lead">Mod Studio membuat mod Sengoku BASARA 3 Utage di browser: ubah warna atau ganti tekstur karakter, tukar senjata, edit tekstur yang kamu lihat di peta, menu, dan cutscene, lalu ekspor modnya. Semuanya dibaca dari file game milikmu, langsung di perangkatmu.</p>
+      <p class="lead">Mod Studio membuat mod Sengoku BASARA 3 Utage di browser: ubah warna atau ganti tekstur karakter, tambahkan aksesori 3D dari Blender, ganti atau ubah gerakan, tukar senjata, edit tekstur yang kamu lihat di peta, menu, dan cutscene, lalu ekspor modnya. Semuanya dibaca dari file game milikmu, langsung di perangkatmu.</p>
       <div class="actions">
         <a class="btn primary" href="./">Buka Mod Studio</a>
         <a class="btn quiet" href="https://t.me/deoexp">Lapor masalah</a>
@@ -80,6 +81,9 @@ kbd { font: 13px var(--mono); border: 1px solid var(--line-strong); border-botto
         <li><a href="#butuh">Yang dibutuhkan</a></li>
         <li><a href="#buka">Buka game</a></li>
         <li><a href="#karakter">Tekstur karakter</a></li>
+        <li><a href="#model3d">Model 3D &amp; Blender</a></li>
+        <li><a href="#gerakan">Gerakan</a></li>
+        <li><a href="#tesgame">Tes di game</a></li>
         <li><a href="#semua">Semua Tekstur</a></li>
         <li><a href="#lihat">Peta, Menu, Cutscene</a></li>
         <li><a href="#mod">Wizard Mod</a></li>
@@ -97,6 +101,7 @@ kbd { font: 13px var(--mono); border: 1px solid var(--line-strong); border-botto
         <ul>
           <li>File game <b>Sengoku BASARA 3 Utage Jepang (<span class="mono">S3HJ08</span>)</b> milikmu sendiri: RVZ atau ISO hasil dump, atau folder hasil <i>Extract Entire Disc</i> di Dolphin. Mod Studio tidak menyertakan data game apa pun.</li>
           <li><b>Chrome atau Edge</b> versi baru. Paling nyaman di PC dengan layar lebar; di HP bisa, tapi berat.</li>
+          <li>Atau aplikasinya, berjalan tanpa internet: <a href="../#mod">Windows</a> (semua fitur) dan <a href="../#mod">Android</a> (beta: Karakter, Semua Tekstur, dan ekspor mod; Peta, Menu, Cutscene, dan Model 3D menyusul).</li>
           <li>Opsional: file patch terjemahan (misalnya <span class="mono">SB3U-INDO-Full-v1.4.0.patch</span> dari <a href="https://github.com/DeZer04/sb3utage-indo/releases">halaman rilis</a>) kalau modmu untuk pemain yang memakai patch Indonesia.</li>
         </ul>
       </article>
@@ -120,6 +125,86 @@ kbd { font: 13px var(--mono); border: 1px solid var(--line-strong); border-botto
           <li>Butuh lebih tajam? Di <b>Ukuran &amp; tekstur baru</b>, perbesar teksturnya, atau pisahkan satu bagian model ke tekstur sendiri supaya bisa dicat terpisah.</li>
         </ol>
         <p>Panel <b>Senjata</b> memasang model senjata dari set lain ke slot senjata karakter yang sama. Setiap perubahan langsung masuk ke mod: <kbd>Ctrl</kbd>+<kbd>Z</kbd> mengurungkan, <kbd>Ctrl</kbd>+<kbd>Y</kbd> mengulangi, dan daftar lengkapnya ada di <b>Perubahan</b> (kanan bawah).</p>
+      </article>
+
+      <article class="tile part" id="model3d">
+        <h2>Model 3D: aksesori dan bagian baru dari Blender</h2>
+        <p>Panel <b>Model 3D</b> (di sebelah Tekstur dan Senjata) mengekspor model ke Blender dan memasukkan model buatanmu kembali ke game: aksesori baru (topi, jubah, sayap), mesh pengganti satu bagian, atau senjata baru.</p>
+        <h3>1. Ekspor ke Blender</h3>
+        <ol>
+          <li>Buka karakter dan kostumnya (atau satu senjata), lalu panel <b>Model 3D</b> › <b>Ekspor .glb</b>.</li>
+          <li>Di Blender (3.6 atau lebih baru): <i>File › Import › glTF 2.0</i>, pilih file itu. Mesh, tulang dengan nama asli game (misalnya <span class="mono">body_j004</span> untuk kepala), bobot skin, dan tekstur warna ikut.</li>
+        </ol>
+        <h3>2. Buat atau edit di Blender</h3>
+        <ul>
+          <li><b>Skala:</b> 1 unit Blender = 1 meter = 100 cm di game; karakter tingginya sekitar 1,8 m. Jangan skalakan armature. Objek yang diskalakan, terapkan dulu (<kbd>Ctrl</kbd>+<kbd>A</kbd> › Scale).</li>
+          <li><b>Arah:</b> karakter menghadap −Y di Blender (depan glTF). Biarkan seperti itu.</li>
+          <li><b>Aksesori kaku</b> (topi, helm, pelindung): letakkan di tempatnya pada model, lalu jadikan anak tulangnya: pilih objek, <kbd>Shift</kbd>-klik armature, masuk Pose Mode, pilih tulangnya, <kbd>Ctrl</kbd>+<kbd>P</kbd> › <i>Bone</i>. Studio membaca nama tulang itu sendiri.</li>
+          <li><b>Aksesori lentur</b> (jubah, rok, rambut): <kbd>Ctrl</kbd>+<kbd>P</kbd> › <i>With Automatic Weights</i> ke armature, lalu rapikan di Weight Paint. Maksimal 4 tulang per titik; lebih dari itu, yang terkecil dibuang. Jangan ganti nama tulang dan jangan tambah tulang baru (belum didukung).</li>
+          <li><b>UV dan tekstur:</b> buat UV (<kbd>U</kbd> › <i>Smart UV Project</i>, atau unwrap sendiri), pasang satu gambar PNG di Base Color material. Ukuran kelipatan dua (128, 256, 512) paling baik; studio menyesuaikan ukurannya dan menyandikannya untuk Wii.</li>
+          <li><b>Jumlah segitiga:</b> satu karakter utuh 6.000 sampai 10.000 segitiga. Aksesori sebaiknya ratusan sampai 2.000 (pakai <i>Decimate</i> kalau perlu).</li>
+          <li><b>Arah permukaan:</b> normal harus mengarah keluar (<i>Overlays › Face Orientation</i>: biru di luar). Untuk kain tipis yang terlihat dari dua sisi, centang <b>Dua sisi</b> saat impor.</li>
+        </ul>
+        <h3>3. Ekspor dari Blender</h3>
+        <p>Pilih objekmu (dan armature-nya untuk aksesori lentur), <i>File › Export › glTF 2.0</i>, Format <b>glTF Binary (.glb)</b>, centang <i>Limit to Selected Objects</i>. Biarkan Skinning dan Materials aktif; matikan Shape Keys dan kompresi Draco.</p>
+        <h3>4. Impor di studio</h3>
+        <ol>
+          <li>Buka model tujuannya, panel <b>Model 3D</b> › <b>Pilih file .glb</b>. Peringatan (skala salah, tulang tidak dikenal, tanpa UV, terlalu banyak titik) tampil paling atas.</li>
+          <li><b>Jadikan:</b> Aksesori baru, atau Ganti bagian (pilih bagiannya; <i>Semua bagian</i> untuk mengganti seluruh senjata).</li>
+          <li><b>Pasang:</b> Kaku (pilih tulangnya) atau Skinning (bobot dari .glb).</li>
+          <li>Geser, putar, dan skalakan dengan gizmo di tampilan 3D, atau dengan angka di panel. Putar gerakan di bawah tampilan untuk melihat aksesori ikut bergerak.</li>
+          <li><b>Material</b> disalin dari material model. <b>Tanpa kilau logam</b> (bawaan) membuat warnanya seperti teksturmu; tanpa centang, kilau env map game ikut. <b>Potongan transparan</b> untuk bulu atau renda berlubang (alpha di PNG).</li>
+          <li><b>Tambahkan ke mod.</b> Perubahan masuk ke daftar Perubahan (bisa diurungkan), lalu ekspor lewat Wizard Mod seperti biasa. Coba dulu dengan Tes di Dolphin.</li>
+        </ol>
+        <p>Di <b>Bagian model</b>, ikon mata menyembunyikan satu bagian (misalnya hiasan bawaan), tempat sampah membuangnya, dan ikon unggah menggantinya dengan .glb. Meter di atas panel menunjukkan jumlah segitiga, titik, dan ukuran model.</p>
+        <p class="small muted">Salinan model yang sama di file lain (misalnya senjata yang sama di kostum 1 dan 2, atau model di mode cerita) ikut diubah otomatis saat ekspor.</p>
+      </article>
+
+      <article class="tile part" id="gerakan">
+        <h2>Gerakan: ganti, percepat, dan ubah pose</h2>
+        <p>Panel <b>Gerakan</b> (di sebelah Model 3D) mengubah gerak yang sedang diputar di bawah tampilan 3D. Pilih karakter, modelnya, lalu geraknya di daftar <i>Gerakan</i> (bukan "Pose diam"). Setiap perubahan bisa dilihat dulu (Pratinjau), lalu masuk ke mod sebagai satu langkah yang bisa diurungkan.</p>
+        <h3>Ganti gerak</h3>
+        <ul>
+          <li>Pilih <b>Karakter sumber</b>, <b>Set</b>, dan <b>Gerak</b>, lalu <b>Pratinjau</b> dan <b>Pakai untuk slot ini</b>. Slot (nomor gerak) tetap; isinya diganti.</li>
+          <li>Kerangka badan (tulang 0 sampai 21: pinggul, badan, lengan, kaki) sama di semua karakter, jadi gerak karakter lain langsung cocok. Tulang khusus (rambut, kain, sarung pedang, jari) yang tidak cocok dibuang dan ditampilkan dengan alasannya; tulang itu diam di pose awal.</li>
+          <li><b>Event</b>: suara dan efek memakai nomor milik karakter sumber. Dari karakter lain, pilihan bawaannya "Tanda game dari sumber, tanpa suara dan efek". "Milik slot ini" memakai event gerak lama, disesuaikan panjangnya.</li>
+          <li><b>Samakan panjang</b> membuat gerak baru sepanjang gerak lama (lebih aman untuk serangan yang waktunya dipakai game).</li>
+        </ul>
+        <h3>Waktu</h3>
+        <ul>
+          <li><b>Kecepatan %</b>: 150 = 1,5 kali lebih cepat (frame lebih sedikit). Event (suara, efek, tanda serangan) dan frame loop ikut bergeser.</li>
+          <li><b>Dari frame / Sampai</b> memotong gerak; tombol "Awal/Akhir = frame ini" memakai posisi slider.</li>
+          <li><b>Loop</b>: berulang dari frame tertentu, atau main sekali. <b>Sambungan loop</b> menunjukkan beda pose frame terakhir dengan frame loop: kecil berarti mulus. Gerak serangan memang tidak mulus (game menggantinya sebelum selesai).</li>
+        </ul>
+        <h3>Pose</h3>
+        <ol>
+          <li>Pilih <b>Tulang</b> di daftar, atau klik sendinya di tampilan 3D (titik kuning).</li>
+          <li>Geser slider frame ke saat yang mau diubah, lalu isi <b>Putar</b> (derajat) atau <b>Geser</b> (cm). Pratinjau langsung tampil.</li>
+          <li><b>Berlaku untuk</b>: <i>Key di frame ini</i> (gerak berpindah halus dari key sebelumnya ke sini lalu ke key berikutnya), <i>Rentang frame</i> (dengan transisi masuk dan keluar), atau <i>Seluruh gerak</i>.</li>
+          <li><b>Simpan ke gerak</b>. Angka key tulang itu tampil sebagai tombol; klik untuk lompat ke frame-nya. <b>Hapus key frame ini</b> membuang key (bukan key pertama dan terakhir).</li>
+        </ol>
+        <h3>Blender (.glb)</h3>
+        <ol>
+          <li><b>Ekspor gerak ini (.glb)</b>: model dengan gerak itu sebagai animasi (60 fps, nama tulang asli). Di Blender: <i>File › Import › glTF 2.0</i>.</li>
+          <li>Edit animasinya di Pose Mode. Jangan ganti nama tulang. Panjang animasi bebas.</li>
+          <li><i>File › Export › glTF 2.0</i>, Format glTF Binary (.glb), centang Animation.</li>
+          <li>Di studio, pilih gerak slot tujuannya, lalu <b>Impor animasi .glb</b>, pilih animasinya, <b>Pratinjau</b>, <b>Pakai untuk slot ini</b>. Gerak pindah (akar) dan event bisa diambil dari gerak slot itu.</li>
+        </ol>
+        <p>Gerak yang diubah ditandai "diubah"; <b>Kembalikan gerak ini</b> memulihkan gerak asli game. Di daftar Perubahan, setiap file gerak menulis gerak mana saja yang diubah.</p>
+        <p class="small muted">Salinan gerak yang sama di file lain (misalnya musuh di mode cerita) ikut diubah otomatis saat ekspor.</p>
+      </article>
+
+      <article class="tile part" id="tesgame">
+        <h2>Tes di game: lihat modmu langsung di SB3Utage PC</h2>
+        <p>Hanya di aplikasi <a href="../#mod">Windows</a>, dan butuh <b>SB3Utage untuk PC 1.0.9</b> atau lebih baru di komputer yang sama. Tombol <b>Tes di game</b> (kanan atas) menjalankan mod yang sedang kamu buat di game sungguhan, tanpa ekspor dulu.</p>
+        <ol>
+          <li>Buka dump asli Jepang (RVZ/ISO) di studio, tekan <b>Tes di game</b> › <b>Pilih SB3Utage.exe…</b>, lalu pilih <span class="mono">SB3Utage.exe</span> di folder SB3Utage PC (SB3UtageLauncher.exe harus ada di folder yang sama).</li>
+          <li><b>Mulai game</b>. Game berjalan di jendela dengan profil sendiri dan salinan save-mu; save dan pengaturan aslimu tidak diubah.</li>
+          <li><b>Tekstur</b> (ubah warna, cat, impor PNG, tekstur HD) tampil di game 1–2 detik setelah diubah.</li>
+          <li><b>Model, gerakan, senjata, dan file lain:</b> tekan <b>Terapkan model &amp; gerakan</b>, lalu kembali ke pilih karakter (atau layar judul) dan masuk stage lagi. <i>Coba lagi</i> dan <i>kembali ke persiapan</i> masih memakai model lama.</li>
+          <li><b>Hentikan</b> menutup game dan menghapus file sementaranya. Kalau sudah pas, ekspor lewat Wizard Mod seperti biasa.</li>
+        </ol>
+        <p class="small muted">Yang dites hanya mod dari studio, di atas patch yang dipilih di launcher; mod lain di tab Mods tidak ikut, dan progres save di game tes tidak disimpan. Kalau game memakai patch terjemahan, pilih patch yang sama sebagai base di studio (kanan atas) supaya tekstur menu dan nama cocok.</p>
       </article>
 
       <article class="tile part" id="semua">
@@ -158,7 +243,7 @@ kbd { font: 13px var(--mono); border: 1px solid var(--line-strong); border-botto
             <tbody>
               <tr>
                 <td>.sb3umod</td>
-                <td data-h="Dipakai di">SB3Utage <b>1.0.8.1</b> ke atas (segera hadir)</td>
+                <td data-h="Dipakai di">SB3Utage <b>1.0.8.1</b> ke atas</td>
                 <td data-h="Cara pasang">Menu Mods di aplikasi. Ini yang dibagikan ke pemain lain: isinya hanya selisih dari disc asli.</td>
               </tr>
               <tr>
@@ -180,9 +265,11 @@ kbd { font: 13px var(--mono); border: 1px solid var(--line-strong); border-botto
         <h2>Batasan</h2>
         <ul>
           <li><b>Masih Beta.</b> Belum semua fitur dicoba di dalam game. Coba dulu modmu (Tes di Dolphin) sebelum membagikannya, dan laporkan masalah di <a href="https://t.me/deoexp">Telegram</a> atau <a href="https://github.com/DeZer04/sb3utage-indo/issues">GitHub Issues</a>.</li>
-          <li><b>.sb3umod</b> baru bisa dipasang di SB3Utage 1.0.8.1 (segera hadir). Sampai saat itu, pakai zip Riivolution atau paket tekstur HD.</li>
+          <li><b>.sb3umod</b> dipasang di SB3Utage 1.0.8.1 ke atas (tab Mod di halaman awal). Di versi lebih lama, pakai zip Riivolution atau paket tekstur HD.</li>
           <li><b>Base JP atau Indonesia.</b> Patch terjemahan mengubah sebagian besar tekstur menu dan HUD. Tekstur UI yang diedit di base JP tidak cocok di game berpatch, dan sebaliknya. Untuk mod UI, pilih base yang dipakai pemainmu, atau di langkah Perubahan pilih nama tekstur untuk <b>JP dan base terjemahan</b>.</li>
           <li>Tekstur yang lebih besar dari aslinya hanya ikut di paket tekstur HD, jadi tidak tampil di Wii asli.</li>
+          <li><b>Gerakan:</b> slot yang dipakai game tetap sama (belum bisa menambah gerak baru). Nama gerak belum diketahui semua ("Gerak #12"). Waktu serangan yang dicatat di luar file gerak (misalnya kotak serangan) tidak ikut bergeser saat kecepatan diubah. Event baru (suara, efek) belum bisa ditambahkan. Gerak pindah (akar) tidak tampil di tampilan 3D.</li>
+          <li><b>Model 3D:</b> belum bisa menambah tulang baru, fisika kain/rambut, dan efek. Aksesori ikut tulang yang sudah ada. Wii asli punya memori terbatas: aksesori besar dengan tekstur besar bisa membuat game kehabisan memori di stage ramai.</li>
           <li>SB3Utage memakai satu patch sekaligus: selama zip Riivolution dipilih di tab Patch, patch terjemahan tidak aktif. Mod bersama terjemahan menunggu .sb3umod di 1.0.8.1.</li>
           <li>Butuh memori: di HP dengan RAM kecil, browser bisa menutup tab saat membuka peta besar.</li>
         </ul>

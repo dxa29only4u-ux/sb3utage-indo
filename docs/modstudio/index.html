@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script>/* On GitHub Pages only: the Mod Studio lives at tools.basaraserver.ai.id (?github stays here) */if (location.hostname === 'dezer04.github.io' && !/[?&]github\b/.test(location.search)) location.replace('https://tools.basaraserver.ai.id/modstudio/' + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mod Studio SB3Utage</title>
 <meta name="description" content="Buat mod Sengoku BASARA 3 Utage di browser: lihat karakter, peta, menu dan cutscene, ubah warna atau ganti tekstur, tukar senjata, lalu ekspor paket .sb3umod. Dibaca dari game milikmu sendiri.">
@@ -52,10 +53,10 @@
 <section id="start" class="view scroll start" data-view="start" aria-labelledby="startTitle">
   <div class="page">
     <div class="stack">
-      <p class="eyebrow">Beta · semua berjalan di browser-mu</p>
+      <p class="eyebrow" id="startWhere">Beta · semua berjalan di browser-mu</p>
       <h1 id="startTitle">Mod Studio <em>Utage</em></h1>
       <p class="lead muted">Lihat karakter, peta, menu dan cutscene Sengoku BASARA 3 Utage, ubah warna atau ganti tekstur, tukar senjata, lalu ekspor paket <b>.sb3umod</b> untuk aplikasi SB3Utage atau Dolphin.</p>
-      <p class="small"><a href="panduan.html">Baru pertama kali? Baca panduannya</a> · butuh file game Jepang (S3HJ08) milikmu dan Chrome atau Edge.</p>
+      <p class="small"><a href="panduan.html">Baru pertama kali? Baca panduannya</a> · butuh file game Jepang (S3HJ08) milikmu<span id="startBrowser"> dan Chrome atau Edge. Ada juga <a href="../#mod">aplikasi Windows dan Android</a> yang berjalan tanpa internet</span>.</p>
     </div>
     <div id="dropZone" class="drop" role="group" aria-labelledby="dropTitle">
       <svg class="i xl" aria-hidden="true"><use href="#folder-open"/></svg>
@@ -73,7 +74,7 @@
     <section class="beta-note" aria-labelledby="betaTitle">
       <h2 id="betaTitle"><svg class="i" aria-hidden="true"><use href="#info"/></svg>Masih Beta: yang sudah bisa dipakai</h2>
       <ul>
-        <li>Paket <b>.sb3umod</b> bisa dipasang di aplikasi SB3Utage mulai versi <b>1.0.8.1</b> (segera hadir).</li>
+        <li>Paket <b>.sb3umod</b> bisa dipasang di aplikasi SB3Utage mulai versi <b>1.0.8.1</b> (tab Mod di halaman awal).</li>
         <li>Sekarang sudah bisa: zip <b>Tes di Dolphin</b> (Riivolution) untuk Dolphin dan Wii, yang juga bisa disalin ke folder <span class="mono">SB3Utage/Riivolution</span> di HP.</li>
         <li><b>Paket tekstur HD</b>: untuk folder <span class="mono">Load/Textures</span> di Dolphin, atau di SB3Utage lewat Pengaturan › Tekstur.</li>
       </ul>
@@ -134,6 +135,8 @@
       <button class="tab only-phone" data-tab="chars" type="button" role="tab"><svg class="i" aria-hidden="true"><use href="#users"/></svg>Karakter</button>
       <button class="tab on" data-tab="tex" type="button" role="tab"><svg class="i" aria-hidden="true"><use href="#palette"/></svg>Tekstur</button>
       <button class="tab" data-tab="wep" type="button" role="tab"><svg class="i" aria-hidden="true"><use href="#sword"/></svg>Senjata</button>
+      <button class="tab" data-tab="m3d" type="button" role="tab"><svg class="i" aria-hidden="true"><use href="#box"/></svg>Model 3D</button>
+      <button class="tab" data-tab="anim" type="button" role="tab"><svg class="i" aria-hidden="true"><use href="#film"/></svg>Gerakan</button>
     </nav>
 
     <div class="tabpane" id="tab-tex" role="tabpanel">
@@ -192,6 +195,127 @@
       <label>Pasang di slot <select id="wepDst"></select></label>
       <div class="row"><button id="wepPreview" class="btn quiet sm" type="button">Cek</button><button id="wepApply" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#swords"/></svg>Tukar</button></div>
       <div id="wepReport" class="report"></div>
+    </div>
+
+    <div class="tabpane" id="tab-m3d" role="tabpanel" hidden>
+      <div class="m3d-budget" id="m3dBudget" aria-live="polite"></div>
+      <section class="m3d-sec" aria-labelledby="m3dExpTitle">
+        <h3 id="m3dExpTitle">Ekspor ke Blender <button class="tip" type="button" data-tip="File .glb berisi mesh, UV, tulang dengan nama asli game, bobot skin dan tekstur warna. 1 unit Blender = 1 meter = 100 cm game. Lihat Panduan › Blender."></button></h3>
+        <button id="m3dExport" class="btn quiet sm" type="button"><svg class="i" aria-hidden="true"><use href="#download"/></svg>Ekspor .glb</button>
+      </section>
+      <section class="m3d-sec" aria-labelledby="m3dPartsTitle">
+        <h3 id="m3dPartsTitle">Bagian model <button class="tip" type="button" data-tip="Sembunyikan = bagian tidak digambar (geometrinya tetap). Hapus = dibuang dari model. Ganti = mesh dari .glb menggantikannya."></button></h3>
+        <div id="m3dParts" class="m3d-parts"></div>
+      </section>
+      <section class="m3d-sec" aria-labelledby="m3dImpTitle">
+        <h3 id="m3dImpTitle">Impor .glb <button class="tip" type="button" data-tip="Aksesori baru (topi, jubah, sayap) atau mesh pengganti satu bagian. Model dari Blender: File › Export › glTF 2.0 (.glb)."></button></h3>
+        <label class="btn primary sm file"><svg class="i" aria-hidden="true"><use href="#upload"/></svg>Pilih file .glb<input id="m3dFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
+        <div id="m3dImport" class="m3d-import" hidden>
+          <p id="m3dFileInfo" class="small"></p>
+          <ul id="m3dWarn" class="m3d-warn" aria-live="polite"></ul>
+          <label>Jadikan <select id="m3dMode"><option value="add">Aksesori baru</option><option value="replace">Ganti bagian…</option></select></label>
+          <label id="m3dReplaceRow" hidden>Bagian yang diganti <select id="m3dReplaceObj"></select></label>
+          <label>Pasang <select id="m3dAttach"><option value="rigid">Kaku, ikut satu tulang</option><option value="skin">Skinning (bobot dari .glb)</option></select></label>
+          <label id="m3dJointRow">Tulang <select id="m3dJoint"></select></label>
+          <label id="m3dInfRow" hidden>Pengaruh tulang per titik (maks) <select id="m3dInf"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+          <label>Satuan file <select id="m3dUnit"><option value="100">meter (Blender, glTF)</option><option value="1">sentimeter</option><option value="10">desimeter</option></select></label>
+          <fieldset class="m3d-xf">
+            <legend>Posisi <button class="tip" type="button" data-tip="Geser, putar dan skalakan dengan gizmo di tampilan 3D atau dengan angka di sini (cm dan derajat, dari posisi di file)."></button></legend>
+            <div class="row seg" role="group" aria-label="Mode gizmo">
+              <button type="button" class="btn quiet sm" data-gizmo="translate" aria-pressed="true">Geser</button>
+              <button type="button" class="btn quiet sm" data-gizmo="rotate" aria-pressed="false">Putar</button>
+              <button type="button" class="btn quiet sm" data-gizmo="scale" aria-pressed="false">Skala</button>
+              <button type="button" class="btn ghost sm" id="m3dReset">Reset</button>
+            </div>
+            <div class="m3d-grid">
+              <label>X <input id="m3dPx" type="number" step="0.5" value="0" inputmode="decimal"></label><label>Y <input id="m3dPy" type="number" step="0.5" value="0" inputmode="decimal"></label><label>Z <input id="m3dPz" type="number" step="0.5" value="0" inputmode="decimal"></label>
+              <label>Putar X° <input id="m3dRx" type="number" step="5" value="0"></label><label>Y° <input id="m3dRy" type="number" step="5" value="0"></label><label>Z° <input id="m3dRz" type="number" step="5" value="0"></label>
+              <label>Skala % <input id="m3dS" type="number" step="5" value="100" min="1"></label>
+            </div>
+          </fieldset>
+          <fieldset class="m3d-mat">
+            <legend>Material <button class="tip" type="button" data-tip="Material baru disalin dari material model yang dipilih. Tanpa kilau: tidak memakai env map (kilau logam), jadi warna gelap tetap gelap."></button></legend>
+            <label>Salin dari <select id="m3dMat"></select></label>
+            <label>Tekstur <select id="m3dTex"><option value="glb">Dari file .glb</option><option value="base">Tekstur material itu (tanpa tekstur baru)</option><option value="png">PNG lain…</option></select></label>
+            <label class="btn quiet sm file"><svg class="i" aria-hidden="true"><use href="#image-up"/></svg>Pilih PNG<input id="m3dPng" type="file" accept="image/png,image/*"></label>
+            <label>Ukuran tekstur <select id="m3dTexSize"><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label>
+            <label class="chk"><input id="m3dNoEnv" type="checkbox" checked> Tanpa kilau logam (env map)</label>
+            <label class="chk"><input id="m3dAlpha" type="checkbox"> Potongan transparan (alpha test)</label>
+            <label class="chk"><input id="m3dDouble" type="checkbox"> Dua sisi</label>
+          </fieldset>
+          <div class="row">
+            <button id="m3dApply" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Tambahkan ke mod</button>
+            <button id="m3dCancel" class="btn ghost sm" type="button">Batal</button>
+          </div>
+        </div>
+        <p id="m3dResult" class="xs" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <div class="tabpane" id="tab-anim" role="tabpanel" hidden>
+      <div id="animInfo" class="anim-info" aria-live="polite"></div>
+      <div id="animBody" class="anim-body" hidden>
+        <section class="m3d-sec" aria-labelledby="animSwapTitle">
+          <h3 id="animSwapTitle">Ganti gerak <button class="tip" type="button" data-tip="Slot ini memakai gerak lain: dari karakter ini atau karakter lain. Kerangka badan (tulang 0-21) sama di semua karakter; tulang yang tidak cocok (rambut, kain, sarung pedang) dibuang dan ditampilkan di bawah. Suara dan efek karakter lain tidak ikut (nomornya milik karakter itu)."></button></h3>
+          <p id="animSwapTarget" class="xs muted"></p>
+          <label>Karakter sumber <select id="animSrcChar"></select></label>
+          <label>Set <select id="animSrcSet"></select></label>
+          <label>Gerak <select id="animSrcMotion"></select></label>
+          <label>Event (suara, efek, tanda game) <select id="animSrcEvents">
+            <option value="source">Dari gerak sumber (karakter yang sama)</option>
+            <option value="flags">Tanda game dari sumber, tanpa suara dan efek</option>
+            <option value="target">Milik slot ini (disesuaikan panjangnya)</option>
+            <option value="none">Kosong</option>
+          </select></label>
+          <label class="chk"><input id="animFitLen" type="checkbox"> Samakan panjang dengan gerak slot ini</label>
+          <div class="row"><button id="animSwapPreview" class="btn quiet sm" type="button"><svg class="i" aria-hidden="true"><use href="#play"/></svg>Pratinjau</button><button id="animSwapApply" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Pakai untuk slot ini</button></div>
+          <div id="animSwapReport" class="report" aria-live="polite"></div>
+        </section>
+        <section class="m3d-sec" aria-labelledby="animTimeTitle">
+          <h3 id="animTimeTitle">Waktu <button class="tip" type="button" data-tip="Kecepatan mengubah jumlah frame; event (suara, efek, tanda serangan) ikut bergeser. Potong = sisakan frame A sampai B. Sambungan loop = beda pose frame terakhir dengan frame loop: makin kecil makin mulus."></button></h3>
+          <div class="m3d-grid">
+            <label>Kecepatan % <input id="animSpeed" type="number" min="10" max="1000" step="5" value="100" inputmode="decimal"></label>
+            <label>Dari frame <input id="animTrimA" type="number" min="0" step="1" value="0"></label>
+            <label>Sampai <input id="animTrimB" type="number" min="1" step="1" value="1"></label>
+          </div>
+          <div class="row"><button id="animTrimFromA" class="btn ghost sm" type="button">Awal = frame ini</button><button id="animTrimFromB" class="btn ghost sm" type="button">Akhir = frame ini</button></div>
+          <div class="m3d-grid">
+            <label>Loop <select id="animLoopMode"><option value="loop">Berulang</option><option value="once">Main sekali</option></select></label>
+            <label>dari frame <input id="animLoopAt" type="number" min="0" step="1" value="0"></label>
+          </div>
+          <p id="animTimeMsg" class="xs" aria-live="polite"></p>
+          <div class="row"><button id="animTimeApply" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Terapkan</button><button id="animTimeReset" class="btn ghost sm" type="button">Batal</button></div>
+        </section>
+        <section class="m3d-sec" aria-labelledby="animPoseTitle">
+          <h3 id="animPoseTitle">Pose <button class="tip" type="button" data-tip="Pilih tulang (atau klik sendinya di tampilan 3D), geser slider frame, lalu putar / geser. Key di frame ini: game bergerak halus dari key sebelumnya ke sini lalu ke key berikutnya. Seluruh gerak / rentang: semua key tulang itu ikut berubah."></button></h3>
+          <label>Tulang <select id="animJoint"></select></label>
+          <p class="xs muted"><span id="animFrame"></span> · key tulang ini:</p>
+          <div id="animKeys" class="anim-keys"></div>
+          <div class="m3d-grid">
+            <label>Putar X° <input id="animRx" type="number" step="5" value="0"></label><label>Y° <input id="animRy" type="number" step="5" value="0"></label><label>Z° <input id="animRz" type="number" step="5" value="0"></label>
+            <label>Geser X <input id="animPx" type="number" step="0.5" value="0" inputmode="decimal"></label><label>Y <input id="animPy" type="number" step="0.5" value="0" inputmode="decimal"></label><label>Z <input id="animPz" type="number" step="0.5" value="0" inputmode="decimal"></label>
+          </div>
+          <label>Berlaku untuk <select id="animPoseMode"><option value="key">Key di frame ini</option><option value="range">Rentang frame</option><option value="all">Seluruh gerak</option></select></label>
+          <div class="m3d-grid" id="animRangeRow" hidden>
+            <label>Dari <input id="animRangeA" type="number" min="0" step="1" value="0"></label><label>Sampai <input id="animRangeB" type="number" min="0" step="1" value="0"></label><label>Transisi <input id="animFade" type="number" min="0" step="1" value="4"></label>
+          </div>
+          <p id="animPoseMsg" class="xs" aria-live="polite"></p>
+          <div class="row"><button id="animPoseApply" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Simpan ke gerak</button><button id="animPoseReset" class="btn ghost sm" type="button">Batal</button><button id="animKeyDel" class="btn ghost sm" type="button"><svg class="i" aria-hidden="true"><use href="#trash-2"/></svg>Hapus key frame ini</button></div>
+        </section>
+        <section class="m3d-sec" aria-labelledby="animGlbTitle">
+          <h3 id="animGlbTitle">Blender (.glb) <button class="tip" type="button" data-tip="Ekspor: model ini dengan gerak ini sebagai animasi glTF (tulang memakai nama asli game, 60 fps, 1 unit = 1 m). Edit di Blender, lalu File › Export › glTF 2.0 (.glb) dengan animasi, dan impor di sini: tulang dicocokkan lewat nama. Gerak pindah (akar) dan event diambil dari gerak slot ini."></button></h3>
+          <div class="row"><button id="animGlbExport" class="btn quiet sm" type="button"><svg class="i" aria-hidden="true"><use href="#download"/></svg>Ekspor gerak ini (.glb)</button>
+            <label class="btn quiet sm file"><svg class="i" aria-hidden="true"><use href="#upload"/></svg>Impor animasi .glb<input id="animGlbFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label></div>
+          <div id="animGlbImport" class="m3d-import" hidden>
+            <p id="animGlbInfo" class="small"></p>
+            <label>Animasi <select id="animGlbAnim"></select></label>
+            <label class="chk"><input id="animGlbRoot" type="checkbox" checked> Gerak pindah (akar) dari gerak slot ini</label>
+            <label class="chk"><input id="animGlbEvents" type="checkbox" checked> Event (suara, efek, tanda game) dari gerak slot ini</label>
+            <div class="row"><button id="animGlbPreview" class="btn quiet sm" type="button"><svg class="i" aria-hidden="true"><use href="#play"/></svg>Pratinjau</button><button id="animGlbApply" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Pakai untuk slot ini</button><button id="animGlbCancel" class="btn ghost sm" type="button">Batal</button></div>
+            <div id="animGlbReport" class="report" aria-live="polite"></div>
+          </div>
+        </section>
+      </div>
     </div>
 
     <div class="tabpane only-phone" id="tab-chars" role="tabpanel" hidden></div>
@@ -356,7 +480,7 @@
     <section class="wstep" data-step="export" hidden>
       <h2>Ekspor</h2>
       <div class="cards export-cards">
-        <section class="card"><h3><svg class="i" aria-hidden="true"><use href="#package"/></svg>.sb3umod</h3><p class="muted small">Untuk menu Mods aplikasi SB3Utage 1.0.8.1 ke atas (segera hadir). Ini yang dibagikan.</p>
+        <section class="card"><h3><svg class="i" aria-hidden="true"><use href="#package"/></svg>.sb3umod</h3><p class="muted small">Untuk menu Mods aplikasi SB3Utage 1.0.8.1 ke atas. Ini yang dibagikan.</p>
           <button id="exportBtn" class="btn primary sm" type="button"><svg class="i" aria-hidden="true"><use href="#download"/></svg>Ekspor .sb3umod</button></section>
         <section class="card"><h3><svg class="i" aria-hidden="true"><use href="#play"/></svg>Tes di Dolphin</h3><p class="muted small">Zip Riivolution: ekstrak ke folder Load/Riivolution Dolphin, lalu Start with Riivolution Patches. Bisa juga untuk Wii, atau disalin ke folder SB3Utage/Riivolution di HP.</p>
           <button id="riivBtn" class="btn quiet sm" type="button"><svg class="i" aria-hidden="true"><use href="#file-archive"/></svg>Zip Riivolution</button></section>

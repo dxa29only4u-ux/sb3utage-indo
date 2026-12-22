@@ -59,7 +59,18 @@ public final class LauncherActivity extends Activity {
     static final String ACTION_RESET = "reset";
     /** The first page's patch list: the running game is ended first. */
     static final String ACTION_PATCHES = "patches";
+    /** The first page's mod list (the game's Mods tab): the running game is ended first. */
+    static final String ACTION_MODS = "mods";
     static final String EXTRA_FILE = "file";
+    /**
+     * "1" when RecompLauncher opened the app (its Play, docs/ANDROID.md there): it installs and updates the APK
+     * itself, so no update check runs, at start or by hand. The game passes it back on each trip here.
+     */
+    static final String EXTRA_RECOMPLAUNCHER = "RECOMPLAUNCHER";
+
+    static boolean fromRecompLauncher(Intent intent) {
+        return intent != null && "1".equals(intent.getStringExtra(EXTRA_RECOMPLAUNCHER));
+    }
 
     /** The app's name wherever it is shown; never translated. */
     static final String APP = "SB3Utage";
@@ -98,6 +109,9 @@ public final class LauncherActivity extends Activity {
     /** Gone to allow "All files access" before playing (the log goes to /sdcard): carry on on the way back. */
     private boolean waitingPlayAccess;
     private static final String STATE_WAITING_PLAY_ACCESS = "waiting_play_access";
+    /** Opened by RecompLauncher (EXTRA_RECOMPLAUNCHER): no update check. */
+    private boolean byRecompLauncher;
+    private static final String STATE_RECOMPLAUNCHER = "recomplauncher";
     /** The required "All files access" sheet is on screen. */
     private Sheet accessSheet;
 
@@ -118,7 +132,7 @@ public final class LauncherActivity extends Activity {
     private LinearLayout card;             // the hero: title, credit, Play, state, language (arrange places it)
     private LinearLayout tabs;             // the tab bar and the open tab under it (arrange places it)
     private LinearLayout tabBar, tabBody;
-    private static final int TAB_PATCH = 0, TAB_GAME = 1, TAB_ABOUT = 2;
+    private static final int TAB_PATCH = 0, TAB_MODS = 1, TAB_GAME = 2, TAB_ABOUT = 3;
     private int tab = -1;                  // -1: not chosen yet (Game until there is a game, then Patch)
     private boolean hadGame;               // at the last refresh: a game that just loaded opens the Patch tab
     private View about;
@@ -162,6 +176,7 @@ public final class LauncherActivity extends Activity {
             waitingUpdate = Updater.Release.from(savedInstanceState.getBundle(STATE_WAITING_UPDATE));
             waitingFileAccess = savedInstanceState.getBoolean(STATE_WAITING_FILE_ACCESS, false);
             waitingPlayAccess = savedInstanceState.getBoolean(STATE_WAITING_PLAY_ACCESS, false);
+            byRecompLauncher = savedInstanceState.getBoolean(STATE_RECOMPLAUNCHER, false);
         }
         if (!handleIntent(getIntent())) {
             // An ordinary start (the app icon), not one the game asked for: with Start Game Directly no wait for Play.
@@ -181,13 +196,15 @@ public final class LauncherActivity extends Activity {
     /** What the game asked for (restart, new game file, update check). False: an ordinary start. */
     private boolean handleIntent(Intent intent) {
         if (intent == null) return false;
+        if (fromRecompLauncher(intent)) byRecompLauncher = true;
         if (intent.getBooleanExtra(EXTRA_RESTART_GAME, false)) {
             intent.removeExtra(EXTRA_RESTART_GAME);
             checked = notesDone = warned = true;
             launched = true;
             showState(Tr.t("Restarting the game…"));
-            // The old game process ends as its activity finishes: open the new one once it is gone.
-            main.postDelayed(this::openGame, 700);
+            // The old game process ends as its activity finishes: open the new one once it is gone. A change of
+            // mods made in its menu is merged first (ModsPage.prepare: progress, or nothing when it is ready).
+            main.postDelayed(() -> ModsPage.prepare(this, new AppSettings(this), this::openGame), 700);
             return true;
         }
         final String action = intent.getStringExtra(EXTRA_ACTION);
@@ -195,11 +212,12 @@ public final class LauncherActivity extends Activity {
         intent.removeExtra(EXTRA_ACTION);
         checked = notesDone = true;
         launched = false;
-        if (ACTION_PATCHES.equals(action)) {
+        if (ACTION_PATCHES.equals(action) || ACTION_MODS.equals(action)) {
             endGame();  // it reads the patch's files
             playChosen = false;
             refresh();
             home.reload();
+            if (tabBar != null) showTab(ACTION_MODS.equals(action) ? TAB_MODS : TAB_PATCH);
         } else if (ACTION_DISC.equals(action)) {
             warned = false;
             endGame();
@@ -328,12 +346,16 @@ public final class LauncherActivity extends Activity {
         if (launched) return;
         launched = true;
         showState(Tr.t("Starting…"));
-        openGame();
+        // A game waiting in the background comes back as it is; a new one gets the ticked mods merged first.
+        if (gameProcess() != 0) openGame();
+        else ModsPage.prepare(this, new AppSettings(this), this::openGame);
     }
 
     private void openGame() {
         // A game waiting in the background comes back; otherwise a new one starts.
-        startActivity(new Intent(this, GameActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        final Intent game = new Intent(this, GameActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        if (byRecompLauncher) game.putExtra(EXTRA_RECOMPLAUNCHER, "1");  // the game hands it back on its trips here
+        startActivity(game);
         finish();
         overridePendingTransition(0, 0);
     }
@@ -498,13 +520,14 @@ public final class LauncherActivity extends Activity {
         return bar;
     }
 
-    /** Opens tab `which` (TAB_PATCH, TAB_GAME, TAB_ABOUT): the bar marks it and its page shows under it. */
+    /** Opens tab `which` (TAB_PATCH, TAB_MODS, TAB_GAME, TAB_ABOUT): the bar marks it and its page shows under it. */
     private void showTab(int which) {
         tab = which;
         tabBar.removeAllViews();
-        tabBar.addView(segments(new String[] {Tr.t("Patch"), Tr.t("Game"), Tr.t("About")}, which, this::showTab),
+        tabBar.addView(segments(new String[] {Tr.t("Patch"), Tr.t("Mods"), Tr.t("Game"), Tr.t("About")}, which, this::showTab),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        final View page = which == TAB_PATCH ? home.patchView() : which == TAB_GAME ? home.gameView() : about;
+        final View page = which == TAB_PATCH ? home.patchView() : which == TAB_MODS ? home.modsView()
+                : which == TAB_GAME ? home.gameView() : about;
         tabBody.removeAllViews();
         if (page.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) page.getParent()).removeView(page);
         tabBody.addView(page, matchWidth(0));
@@ -666,6 +689,7 @@ public final class LauncherActivity extends Activity {
         }
         outState.putBoolean(STATE_WAITING_FILE_ACCESS, waitingFileAccess);
         outState.putBoolean(STATE_WAITING_PLAY_ACCESS, waitingPlayAccess);
+        outState.putBoolean(STATE_RECOMPLAUNCHER, byRecompLauncher);
     }
 
     @Override
@@ -686,6 +710,8 @@ public final class LauncherActivity extends Activity {
                     DamagedFile.detail(damage), null);
             if (damage.source == DamagedFile.Source.PATCH) {
                 sheet.action(Tr.t("Manage Patches"), null, false, false, () -> showTab(TAB_PATCH));
+            } else if (damage.source == DamagedFile.Source.MODS) {
+                sheet.action(Tr.t("Manage Mods"), null, false, false, () -> showTab(TAB_MODS));
             } else {
                 sheet.action(Tr.t("Choose Game File"), null, false, false, this::pickDisc);
             }
@@ -708,6 +734,8 @@ public final class LauncherActivity extends Activity {
             if (driver != null) Toast.makeText(this, driver, Toast.LENGTH_LONG).show();
             final String lost = GpuDrivers.checkGpuLost(this, new AppSettings(this));
             if (lost != null) Toast.makeText(this, lost, Toast.LENGTH_LONG).show();
+            final String oom = GpuDrivers.checkGpuOom(this, new AppSettings(this));
+            if (oom != null) Toast.makeText(this, oom, Toast.LENGTH_LONG).show();
         }
         // Back from "Allow from this source": carry on with the update that was waiting for it.
         if (waitingUpdate != null && Updater.canInstall(this)) {
@@ -944,6 +972,17 @@ public final class LauncherActivity extends Activity {
             if (!automatic) {
                 message(Tr.t("Updates are sent by hand for now"),
                         Tr.t("New versions come straight from the developer. Install the new APK over this one; "
+                                + "your settings and saves stay."), this::finishCheck);
+            } else {
+                finishCheck();
+            }
+            return;
+        }
+        // Opened by RecompLauncher: it installs every new release itself, so nothing is looked for here.
+        if (byRecompLauncher) {
+            if (!automatic) {
+                message(Tr.t("Updated by RecompLauncher"),
+                        Tr.t("RecompLauncher installs each new version of the app itself. Update it there; "
                                 + "your settings and saves stay."), this::finishCheck);
             } else {
                 finishCheck();

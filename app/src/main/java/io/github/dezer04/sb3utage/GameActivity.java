@@ -65,6 +65,8 @@ public final class GameActivity extends SDLActivity
     static native boolean nativeToggleLockOn();
     static native void nativeSetDisableFog(boolean disabled);
     static native void nativeSetReduceEffects(boolean on);
+    /** The system's memory warnings (onTrimMemory): cached textures and idle pipelines go (aurora gfx/memory_guard.cpp). */
+    static native void nativeTrimMemory(int level);
     /** Settings > Display > Screen Colours: brightness, contrast, saturation, gamma 0-100 (50 = as drawn), FXAA. */
     static native void nativeSetScreenEffects(boolean bloom, boolean sharpen);
     static native void nativeSetColorAdjust(int brightness, int contrast, int saturation, int gamma, boolean fxaa);
@@ -245,9 +247,18 @@ public final class GameActivity extends SDLActivity
             // the lower Render Resolution or Reduce Effects, before writeConfig and the renderer read them.
             final String lost = GpuDrivers.checkGpuLost(this, settings);
             if (lost != null) Toast.makeText(this, lost, Toast.LENGTH_LONG).show();
+            final String oom = GpuDrivers.checkGpuOom(this, settings);
+            if (oom != null) Toast.makeText(this, oom, Toast.LENGTH_LONG).show();
             GpuDrivers.applyToGame(this, settings);
         } catch (Exception e) {
             notePrepareError(prepareErrors, "gpu drivers", e);
+        }
+        // The mods' layer is made by the launcher before it opens the game; a start that came another way (back from
+        // the recent apps after the process was ended) makes a small one here, or starts without mods this once.
+        try {
+            prepareMods();
+        } catch (Exception | Error e) {
+            notePrepareError(prepareErrors, "mods", new Exception(e));
         }
         try {
             AppFiles.writeConfig(this, settings);
@@ -307,6 +318,8 @@ public final class GameActivity extends SDLActivity
             }
             // Written by the Vulkan renderer when the GPU stops responding (GpuDrivers.checkGpuLost).
             Os.setenv("AURORA_GPU_LOST_FILE", GpuDrivers.gpuLostFile(this).getAbsolutePath(), true);
+            // ...and when it runs out of memory with nothing left to free (GpuDrivers.checkGpuOom).
+            Os.setenv("AURORA_GPU_OOM_FILE", GpuDrivers.gpuOomFile(this).getAbsolutePath(), true);
             // Written by the runtime when the game's files can't be read (DamagedFile). One from an earlier run was
             // the launcher's to show before this start.
             //noinspection ResultOfMethodCallIgnored
@@ -339,13 +352,14 @@ public final class GameActivity extends SDLActivity
             // HD Textures keeps its own cache folder; without Custom Textures it is the only one indexed.
             // A patch with its own textures (GamePatch.textures) needs the index too, Custom Textures or not.
             final java.io.File patchTextures = GamePatch.textures(settings.activePatch());
-            final boolean replacing = settings.customTextures() || patchTextures != null;
+            final boolean replacing = settings.customTextures() || patchTextures != null
+                    || !Mods.texturePacks(this, settings).isEmpty();
             final java.io.File hdCache = settings.hdTextures() != 0 ? AppFiles.hdCacheDir() : null;
             final java.io.File textures = replacing ? AppFiles.textureDir() : hdCache;
             if (textures != null) Os.setenv("BASARA_TEXTURE_DIR", textures.getAbsolutePath(), true);
             // The patch's textures first, then only the mods ticked in Settings, in their order (TexturePacks).
             if (replacing && textures != null) {
-                Os.setenv("BASARA_TEXTURE_PACKS", TexturePacks.gamePacks(settings, textures), true);
+                Os.setenv("BASARA_TEXTURE_PACKS", TexturePacks.gamePacks(this, settings, textures), true);
             }
             // Dumps and Save On-Screen Textures go to Textures/Dump, Custom Textures on or not; Session Folders
             // and Texture Creator Mode (texture_replacement.cpp).
@@ -363,9 +377,12 @@ public final class GameActivity extends SDLActivity
             appliedSustained = sustainedMode();
             if (appliedSustained) Os.setenv("BASARA_CPU_BOOST", "0", false);
             if (settings.recordingAudio()) Os.setenv("BASARA_AUDIO_RECORDABLE", "1", false);
-            // Low RAM (ARMSX2 caps its texture pools on weak phones): a smaller cache for replaced textures.
+            // The replaced textures kept on the GPU (on a phone, in its RAM): a quarter of the RAM up to 4 GB, 256 MB
+            // with 4.5 GB or less (192 MB with HD Textures). Before 1.0.8.1 every phone from 4.6 GB had 4 GB.
             final long ram = DeviceProfile.ramMb(this);
-            if (ram > 0 && ram < 4608) Os.setenv("AURORA_REPLACEMENT_CACHE_MB", settings.hdTextures() != 0 ? "192" : "512", false);
+            if (ram > 0) {
+                Os.setenv("AURORA_REPLACEMENT_CACHE_MB", String.valueOf(replacementCacheMb(ram, settings.hdTextures() != 0)), false);
+            }
             // Upload Memory: Auto leaves the choice to the start-up measurement (vk_webgpu.cpp).
             if (settings.uploadMemory() != 0) {
                 Os.setenv("AURORA_VK_CACHED_STAGING", settings.uploadMemory() == 2 ? "1" : "0", false);
@@ -664,6 +681,23 @@ public final class GameActivity extends SDLActivity
         hideSystemBars();
     }
 
+    /** AURORA_REPLACEMENT_CACHE_MB for a phone with `ramMb` of RAM (aurora texture_replacement.cpp replacement_budget). */
+    static long replacementCacheMb(long ramMb, boolean hdTextures) {
+        if (ramMb < 4608) return hdTextures ? 192 : 256;
+        return Math.min(4096, ramMb / 4);
+    }
+
+    /** The system is short of memory: the renderer lets go of what it can rebuild (fix/pvr-memory). */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (!nativeReady) return;
+        try {
+            nativeTrimMemory(level);
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
     @Override
     protected void onPause() {
         // No GameManager.setGameState here: with GAMEPLAY_UNINTERRUPTIBLE (1.0.6-dev4) a Poco X6 held
@@ -888,9 +922,27 @@ public final class GameActivity extends SDLActivity
      * a save import. The start screen does it and opens the game again; `file` goes with an import.
      */
     void toLauncher(String action, String file) {
-        final Intent intent = new Intent(this, LauncherActivity.class).putExtra(LauncherActivity.EXTRA_ACTION, action);
+        final Intent intent = launcherIntent().putExtra(LauncherActivity.EXTRA_ACTION, action);
         if (file != null) intent.putExtra(LauncherActivity.EXTRA_FILE, file);
         startActivity(intent);
+    }
+
+    /** Opened through RecompLauncher (LauncherActivity.EXTRA_RECOMPLAUNCHER), at start or when brought back. */
+    private boolean recompLauncher;
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (LauncherActivity.fromRecompLauncher(intent)) recompLauncher = true;
+    }
+
+    /** To the start screen, with RecompLauncher's mark when the game came from there (no update check then). */
+    private Intent launcherIntent() {
+        final Intent intent = new Intent(this, LauncherActivity.class);
+        if (recompLauncher || LauncherActivity.fromRecompLauncher(getIntent())) {
+            intent.putExtra(LauncherActivity.EXTRA_RECOMPLAUNCHER, "1");
+        }
+        return intent;
     }
 
     /** "Restart": the game starts again in a fresh process, so settings read at start apply. */
@@ -932,12 +984,35 @@ public final class GameActivity extends SDLActivity
         return home != null ? home : new java.io.File(AppFiles.dataDir(this), "States");
     }
 
-    /** The translation patch in use as a state records it: "<id> <version>", or "none". */
+    /**
+     * The translation patch in use as a state records it: "<id> <version>", or "none"; with mods played,
+     * "+m:<first 8 of the layer key>" after it (Mods.stateTag), so a state made with other mods is told apart.
+     */
     private String statePatch() {
         final String id = settings.activePatch();
-        if (id == null || id.isEmpty()) return "none";
+        final String mods = Mods.stateTag(this, settings);
+        if (id == null || id.isEmpty()) return "none" + mods;
         final GamePatch.Info info = GamePatch.installed(id);
-        return id + " " + (info != null ? info.version : "?");
+        return id + " " + (info != null ? info.version : "?") + mods;
+    }
+
+    /** Mods' file builds at most this much in the game's own start (the launcher shows progress for more). */
+    private static final long MODS_BUILD_HERE_MAX = 48L << 20;
+
+    /** The fallback layer build (prepare block): small ones now, else this start goes without mods. */
+    private void prepareMods() throws java.io.IOException {
+        if (!AppFiles.hasFileAccess(this) || !Mods.needsBuild(this, settings) || Mods.skippedRecently(settings)) return;
+        if (Mods.buildSize(settings) > MODS_BUILD_HERE_MAX) {
+            Toast.makeText(this, Tr.t("Mods are off for this start: start the game from the app's first page to "
+                    + "prepare them."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            Mods.build(this, settings, null, new java.util.concurrent.atomic.AtomicBoolean());
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "mods' layer not made", e);
+            Toast.makeText(this, Tr.t("Mods are off for this start: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private static String stateScene(String scene) {
@@ -960,7 +1035,10 @@ public final class GameActivity extends SDLActivity
             final java.util.Date when = new java.util.Date(o.optLong("time") * 1000L);
             String text = android.text.format.DateFormat.getMediumDateFormat(this).format(when) + " "
                     + android.text.format.DateFormat.getTimeFormat(this).format(when) + " · " + stateScene(o.optString("scene"));
-            if (!o.optString("patch").equals(statePatch())) text += " · " + Tr.t("other patch");
+            if (!o.optString("patch").equals(statePatch())) {
+                text += " · " + (o.optString("patch").contains("+m:") || statePatch().contains("+m:")
+                        ? Tr.t("other patch or mods") : Tr.t("other patch"));
+            }
             return text;
         } catch (Exception e) {
             return Tr.t("Unreadable");
@@ -1271,7 +1349,7 @@ public final class GameActivity extends SDLActivity
      */
     void restartForSession() {
         runOnUiThread(() -> {
-            final Intent intent = new Intent(this, LauncherActivity.class)
+            final Intent intent = launcherIntent()
                     .putExtra(LauncherActivity.EXTRA_RESTART_GAME, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
@@ -1683,6 +1761,12 @@ public final class GameActivity extends SDLActivity
                 close();
                 startLayoutEdit();
             };
+            // Mods > Install Mods: the launcher's Mods tab (installing ends the game, as patches do).
+            menu.manageMods = () -> new Sheet(GameActivity.this, Tr.t("Go to the mod list?"), Tr.t("The game closes "
+                    + "without saving; start it again from the first page."))
+                    .action(Tr.t("Open"), null, true, false, () -> toLauncher(LauncherActivity.ACTION_MODS, null))
+                    .action(Tr.t("Cancel"), null, false, false, null)
+                    .show();
 
             // The game shows dimmed around the window, as DefJam's panel (most of the screen's height).
             final android.widget.FrameLayout backdrop = new android.widget.FrameLayout(a);
