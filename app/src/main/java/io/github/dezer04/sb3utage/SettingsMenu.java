@@ -309,6 +309,12 @@ final class SettingsMenu {
             final int which = i;
             sliderRow(names[i], levels, Math.round(values[i] / 5f), plain, step -> settings.setColorLevel(which, step * 5));
         }
+        toggleRow("Anime Vibrant", "Boost colour saturation by 30%. Requires Upscaler Off.",
+                settings.animeVibrant(), plain, on -> settings.setAnimeVibrant(on));
+        toggleRow("Soft Bloom", "Lightweight highlight glow. Requires Upscaler Off.",
+                settings.animeBloom(), plain, on -> settings.setAnimeBloom(on));
+        toggleRow("Sharpening", "Lightweight edge sharpening. Requires Upscaler Off.",
+                settings.animeSharpen(), plain, on -> settings.setAnimeSharpen(on));
         toggleRow(Tr.t("Smooth Edges (FXAA)"), plain
                         ? Tr.t("Smooths jagged edges, as Dolphin's FXAA. Costs a little GPU: on weaker phones (PowerVR, "
                                 + "older Adreno and Mali) it can lower the FPS.")
