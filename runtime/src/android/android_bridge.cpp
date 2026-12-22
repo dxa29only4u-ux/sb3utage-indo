@@ -54,7 +54,15 @@ bool RestartGame() {
 
 } // namespace AndroidBridge
 
+extern "C" void aurora_set_screen_effects(bool bloom, bool sharpen);
+
 extern "C" {
+
+JNIEXPORT void JNICALL Java_io_github_dezer04_sb3utage_GameActivity_nativeSetScreenEffects(
+    JNIEnv*, jclass, jboolean bloom, jboolean sharpen)
+{
+    aurora_set_screen_effects(bloom == JNI_TRUE, sharpen == JNI_TRUE);
+}
 
 // GameActivity.nativeSetTouchState: the on-screen remote (VirtualRemote::TouchButton bits) and the
 // phone's motion (shake, tilt -1..1) for player 1. Called from the UI thread on every change.
