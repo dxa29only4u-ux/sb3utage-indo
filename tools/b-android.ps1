@@ -3,7 +3,7 @@ param(
     [ValidateSet('configure', 'build', 'stage')][string]$Mode = 'build',
     [int]$Jobs = 12,
     [int]$TranslatedJobs = 6,
-    [string]$Ndk = (Join-Path $env:LOCALAPPDATA 'Android\Sdk\ndk\28.2.13676358'),
+    [string]$Ndk = (Join-Path $env:LOCALAPPDATA 'Android\Sdk\ndk\29.0.14206865'),
     # Another build tree (b-pgo.ps1 keeps the instrumented build apart) and extra -D options.
     [string]$BuildDir = 'generated\android-build',
     [string[]]$Extra = @(),
