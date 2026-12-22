@@ -463,8 +463,8 @@ final class AppSettings {
         final String[] keys = {"color_brightness", "color_contrast", "color_saturation", "color_gamma"};
         prefs.edit().putInt(keys[which], Math.max(0, Math.min(100, value))).putInt("color_preset", COLOR_CUSTOM).commit();
     }
-    static final int[] EFFECT_DEFAULTS = {40, 45, 40, 50, 35};
-    private static final String[] EFFECT_KEYS = {"bloom_intensity", "bloom_threshold", "bloom_radius", "bloom_softness", "sharpen_strength"};
+    static final int[] EFFECT_DEFAULTS = {40, 45, 40, 50, 35, 40};
+    private static final String[] EFFECT_KEYS = {"bloom_intensity", "bloom_threshold", "bloom_radius", "bloom_softness", "sharpen_strength", "vibrance_intensity"};
     int effectLevel(int which) { return prefs.getInt(EFFECT_KEYS[which], EFFECT_DEFAULTS[which]); }
     void setEffectLevel(int which, int value) {
         prefs.edit().putInt(EFFECT_KEYS[which], Math.max(0, Math.min(100, value))).apply();
