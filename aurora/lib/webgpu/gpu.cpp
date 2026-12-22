@@ -763,6 +763,7 @@ static std::mutex g_gradeMutex;
 static struct {
   int brightness = 50, contrast = 50, saturation = 50, gamma = 50;
   bool fxaa = false;
+  bool bloom = false, sharpen = false;
   bool dirty = true;
 } g_grade;
 
@@ -875,6 +876,20 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
     var color = grade_tap(in.uv);
     if (grade.flags.x > 0.5) {
         color = fxaa(in.uv);
+    }
+    // Optional single-pass effects: four neighboring taps, no extra render target.
+    if (grade.flags.y > 0.5 || grade.flags.z > 0.5) {
+        let px = 1.5 / vec2<f32>(textureDimensions(efb_texture));
+        let blur = 0.25 * (grade_tap(in.uv + vec2<f32>(px.x, 0.0)) +
+                           grade_tap(in.uv - vec2<f32>(px.x, 0.0)) +
+                           grade_tap(in.uv + vec2<f32>(0.0, px.y)) +
+                           grade_tap(in.uv - vec2<f32>(0.0, px.y)));
+        if (grade.flags.z > 0.5) {
+            color = clamp(color + 0.35 * (color - blur), vec3<f32>(0.0), vec3<f32>(1.0));
+        }
+        if (grade.flags.y > 0.5) {
+            color += 0.20 * max(blur - vec3<f32>(0.65), vec3<f32>(0.0));
+        }
     }
     let bright = color * grade.adjust.x;
     let luma = dot(bright, vec3<f32>(0.2125, 0.7154, 0.0721));
@@ -1006,7 +1021,7 @@ bool prepare_color_grade() noexcept {
     return false;
   }
   std::lock_guard lock(g_gradeMutex);
-  const bool active = g_grade.fxaa || g_grade.brightness != 50 || g_grade.contrast != 50 ||
+  const bool active = g_grade.fxaa || g_grade.bloom || g_grade.sharpen || g_grade.brightness != 50 || g_grade.contrast != 50 ||
                       g_grade.saturation != 50 || g_grade.gamma != 50;
   if (active && g_grade.dirty) {
     // 0-100 with 50 as drawn: factors 0-2 for brightness, contrast and saturation, gamma 0.5-2.
@@ -1014,7 +1029,7 @@ bool prepare_color_grade() noexcept {
     const GradeUniform uniform{
         .adjust = {static_cast<float>(g_grade.brightness) / 50.f, static_cast<float>(g_grade.contrast) / 50.f,
                    static_cast<float>(g_grade.saturation) / 50.f, 1.f / gamma},
-        .flags = {g_grade.fxaa ? 1.f : 0.f, 0.f, 0.f, 0.f},
+        .flags = {g_grade.fxaa ? 1.f : 0.f, g_grade.bloom ? 1.f : 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
     };
     g_queue.WriteBuffer(g_GradeBuffer, 0, &uniform, sizeof(uniform));
     g_grade.dirty = false;
@@ -1893,6 +1908,16 @@ extern "C" bool aurora_vk_pipeline_cache_uuid(uint8_t out[16]);
 extern "C" bool aurora_vk_no_background_pipeline_builds();
 extern "C" void aurora_vk_stop_background_pipeline_builds();
 #endif
+
+extern "C" void aurora_set_screen_effects(bool bloom, bool sharpen) {
+  using namespace aurora::webgpu;
+  std::lock_guard lock(g_gradeMutex);
+  if (g_grade.bloom != bloom || g_grade.sharpen != sharpen) {
+    g_grade.bloom = bloom;
+    g_grade.sharpen = sharpen;
+    g_grade.dirty = true;
+  }
+}
 
 extern "C" void aurora_set_color_adjust(int brightness, int contrast, int saturation, int gamma, bool fxaa) {
   using namespace aurora::webgpu;
