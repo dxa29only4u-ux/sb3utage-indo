@@ -99,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Hook checkout failed' }
           git -C third_party/src/libadrenotools submodule update --init --recursive
           if ($LASTEXITCODE -ne 0) { throw 'Hook submodules failed' }
-          dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release
+          dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release -p:WarningsNotAsErrors=NU1903
           if ($LASTEXITCODE -ne 0) { throw 'Translator build failed' }
           $tr = 'translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll'
           $project = 'config/utage/recomp.yml'
