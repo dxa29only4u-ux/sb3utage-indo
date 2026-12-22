@@ -21,6 +21,9 @@ jobs:
   android:
     runs-on: windows-latest
     timeout-minutes: 360
+    env:
+      ANDROID_HOME: C:\\Android\\android-sdk
+      ANDROID_SDK_ROOT: C:\\Android\\android-sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,9 +43,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Install project toolchain and pinned dependencies
         shell: pwsh
