@@ -315,8 +315,17 @@ final class SettingsMenu {
                 settings.animeVibrant(), plain, on -> settings.setAnimeVibrant(on));
         toggleRow("Soft Bloom", "Lightweight highlight glow. Requires Upscaler Off.",
                 settings.animeBloom(), plain, on -> settings.setAnimeBloom(on));
-        toggleRow("Sharpening", "Lightweight edge sharpening. Requires Upscaler Off.",
+        toggleRow("Sharpening", "Edge sharpening. Requires Upscaler Off.",
                 settings.animeSharpen(), plain, on -> settings.setAnimeSharpen(on));
+        final String[] effectNames = {Tr.t("Bloom Intensity"), Tr.t("Bloom Threshold"), Tr.t("Bloom Radius"),
+                Tr.t("Bloom Softness"), Tr.t("Sharpening Strength")};
+        for (int i = 0; i < effectNames.length; ++i) {
+            final int which = i;
+            sliderRow(effectNames[i], levels, Math.round(settings.effectLevel(i) / 5f), plain,
+                    step -> settings.setEffectLevel(which, step * 5));
+        }
+        actionRow(Tr.t("Reset Effect Levels"), Tr.t("Restore bloom and sharpening sliders to defaults."),
+                Tr.t("Reset"), () -> { settings.resetEffectLevels(); show(section); });
         toggleRow(Tr.t("Smooth Edges (FXAA)"), plain
                         ? Tr.t("Smooths jagged edges, as Dolphin's FXAA. Costs a little GPU: on weaker phones (PowerVR, "
                                 + "older Adreno and Mali) it can lower the FPS.")
