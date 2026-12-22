@@ -9,6 +9,8 @@ on:
       - "runtime/**"
       - "aurora/**"
       - "tools/**"
+      - "translator/**"
+      - "config/**"
       - "CMakeLists.txt"
       - "build.gradle"
       - "settings.gradle"
