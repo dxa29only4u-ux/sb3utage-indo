@@ -761,6 +761,8 @@ static TextureWithSampler create_depth_texture(uint32_t width, uint32_t height) 
 struct GradeUniform {
   float adjust[4];
   float flags[4];
+  float effects[4];
+  float extra[4];
 };
 static wgpu::RenderPipeline g_GradePipeline;
 static wgpu::Buffer g_GradeBuffer;
@@ -770,6 +772,7 @@ static struct {
   int brightness = 50, contrast = 50, saturation = 50, gamma = 50;
   bool fxaa = false;
   bool bloom = false, sharpen = false;
+  int intensity = 40, threshold = 45, radius = 40, softness = 50, strength = 35;
   bool dirty = true;
 } g_grade;
 
@@ -845,6 +848,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 struct Grade {
     adjust: vec4<f32>,
     flags: vec4<f32>,
+    effects: vec4<f32>,
+    extra: vec4<f32>,
 };
 @group(1) @binding(0)
 var<uniform> grade: Grade;
@@ -891,10 +896,10 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
                            grade_tap(in.uv - vec2<f32>(px.x, 0.0)) +
                            grade_tap(in.uv + vec2<f32>(0.0, px.y)) +
                            grade_tap(in.uv - vec2<f32>(0.0, px.y)));
-        color = clamp(color + 0.35 * (color - blur), vec3<f32>(0.0), vec3<f32>(1.0));
+        color = clamp(color + grade.extra.x * (color - blur), vec3<f32>(0.0), vec3<f32>(1.0));
     }
     if (grade.flags.y > 0.5) {
-        let px = 4.0 / vec2<f32>(textureDimensions(efb_texture));
+        let px = max(0.5, grade.effects.z) / vec2<f32>(textureDimensions(efb_texture));
         let offsets = array<vec2<f32>, 8>(
             vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0),
             vec2<f32>(0.0, 1.0), vec2<f32>(0.0, -1.0),
@@ -904,10 +909,10 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
         for (var i = 0u; i < 8u; i = i + 1u) {
             let sampleColor = grade_tap(in.uv + offsets[i] * px);
             let luma = dot(sampleColor, vec3<f32>(0.2126, 0.7152, 0.0722));
-            let knee = smoothstep(0.45, 0.85, luma);
+            let knee = smoothstep(grade.effects.y, min(1.001, grade.effects.y + max(0.01, grade.effects.w)), luma);
             glow += sampleColor * knee;
         }
-        color += glow * (0.40 / 8.0);
+        color += glow * (grade.effects.x / 8.0);
     }
     let bright = color * grade.adjust.x;
     let luma = dot(bright, vec3<f32>(0.2125, 0.7154, 0.0721));
@@ -1048,6 +1053,8 @@ bool prepare_color_grade() noexcept {
         .adjust = {static_cast<float>(g_grade.brightness) / 50.f, static_cast<float>(g_grade.contrast) / 50.f,
                    static_cast<float>(g_grade.saturation) / 50.f, 1.f / gamma},
         .flags = {g_grade.fxaa ? 1.f : 0.f, g_grade.bloom ? 1.f : 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
+        .effects = {g_grade.intensity / 100.f, g_grade.threshold / 100.f, g_grade.radius / 10.f, 0.05f + g_grade.softness / 100.f * 0.7f},
+        .extra = {g_grade.strength / 100.f, 0.f, 0.f, 0.f},
     };
     g_queue.WriteBuffer(g_GradeBuffer, 0, &uniform, sizeof(uniform));
     g_grade.dirty = false;
@@ -1926,6 +1933,17 @@ extern "C" bool aurora_vk_pipeline_cache_uuid(uint8_t out[16]);
 extern "C" bool aurora_vk_no_background_pipeline_builds();
 extern "C" void aurora_vk_stop_background_pipeline_builds();
 #endif
+
+extern "C" void aurora_set_effect_levels(int intensity, int threshold, int radius, int softness, int strength) {
+  std::lock_guard lock(g_gradeMutex);
+  auto level = [](int v) { return std::clamp(v, 0, 100); };
+  g_grade.intensity = level(intensity);
+  g_grade.threshold = level(threshold);
+  g_grade.radius = level(radius);
+  g_grade.softness = level(softness);
+  g_grade.strength = level(strength);
+  g_grade.dirty = true;
+}
 
 extern "C" void aurora_set_screen_effects(bool bloom, bool sharpen) {
   using namespace aurora::webgpu;
