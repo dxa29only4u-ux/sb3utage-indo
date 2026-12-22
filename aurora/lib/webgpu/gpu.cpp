@@ -1944,6 +1944,7 @@ extern "C" void aurora_vk_stop_background_pipeline_builds();
 #endif
 
 extern "C" void aurora_set_effect_levels(int intensity, int threshold, int radius, int softness, int strength, int vibrance) {
+  using namespace aurora::webgpu;
   std::lock_guard lock(g_gradeMutex);
   auto level = [](int v) { return std::clamp(v, 0, 100); };
   g_grade.intensity = level(intensity);
