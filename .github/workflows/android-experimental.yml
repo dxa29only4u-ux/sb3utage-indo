@@ -27,6 +27,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download game DOL from Dropbox
+        shell: pwsh
+        env:
+          DROPBOX_DOL_URL: ${{ secrets.DROPBOX_DOL_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:DROPBOX_DOL_URL)) { throw 'Set the DROPBOX_DOL_URL Actions secret first.' }
+          New-Item -ItemType Directory -Force 'assets/utage/sys' | Out-Null
+          $uri = [UriBuilder]::new($env:DROPBOX_DOL_URL)
+          $uri.Query = (($uri.Query.TrimStart('?') -split '&' | Where-Object { $_ -and $_ -notmatch '^dl=' }) + 'dl=1') -join '&'
+          Invoke-WebRequest -Uri $uri.Uri.AbsoluteUri -OutFile 'assets/utage/sys/main.dol'
+          $size = (Get-Item 'assets/utage/sys/main.dol').Length
+          if ($size -ne 9419832) { throw "Unexpected main.dol size: $size bytes" }
 
       - name: Set up Java
         uses: actions/setup-java@v4
