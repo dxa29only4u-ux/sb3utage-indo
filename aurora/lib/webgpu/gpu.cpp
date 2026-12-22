@@ -914,6 +914,14 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         color += glow * (grade.effects.x / 8.0);
     }
+    // Lightweight ACES-inspired filmic shoulder, blended in display space.
+    // This is a post-process approximation: the source is an LDR framebuffer.
+    // Normalize white to keep white UI elements close to their original level.
+    let filmicInput = max(color, vec3<f32>(0.0));
+    let filmic = clamp((filmicInput * (2.51 * filmicInput + vec3<f32>(0.03))) /
+                       (filmicInput * (2.43 * filmicInput + vec3<f32>(0.59)) + vec3<f32>(0.14)),
+                       vec3<f32>(0.0), vec3<f32>(1.0));
+    color = mix(color, filmic, grade.extra.z);
     // Selective vibrance: lift muted colours more than already-saturated ones.
     // Chroma is max(R,G,B)-min(R,G,B); the smooth attenuation avoids clipping vivid
     // colours while preserving their hue. Intensity 0 disables the operation.
@@ -1053,8 +1061,9 @@ bool prepare_color_grade() noexcept {
     return false;
   }
   std::lock_guard lock(g_gradeMutex);
+  constexpr float filmicStrength = 0.35f;
   const bool active = g_grade.fxaa || g_grade.bloom || g_grade.sharpen || g_grade.brightness != 50 || g_grade.contrast != 50 ||
-                      g_grade.saturation != 50 || g_grade.gamma != 50 || g_grade.vibrance > 0;
+                      g_grade.saturation != 50 || g_grade.gamma != 50 || g_grade.vibrance > 0 || filmicStrength > 0.f;
   if (active && g_grade.dirty) {
     // 0-100 with 50 as drawn: factors 0-2 for brightness, contrast and saturation, gamma 0.5-2.
     const float gamma = std::pow(2.f, (static_cast<float>(g_grade.gamma) - 50.f) / 50.f);
@@ -1063,7 +1072,7 @@ bool prepare_color_grade() noexcept {
                    static_cast<float>(g_grade.saturation) / 50.f, 1.f / gamma},
         .flags = {g_grade.fxaa ? 1.f : 0.f, g_grade.bloom ? 1.f : 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
         .effects = {g_grade.intensity / 100.f, g_grade.threshold / 100.f, g_grade.radius / 10.f, 0.05f + g_grade.softness / 100.f * 0.7f},
-        .extra = {g_grade.strength / 100.f, g_grade.vibrance / 100.f, 0.f, 0.f},
+        .extra = {g_grade.strength / 100.f, g_grade.vibrance / 100.f, filmicStrength, 0.f},
     };
     g_queue.WriteBuffer(g_GradeBuffer, 0, &uniform, sizeof(uniform));
     g_grade.dirty = false;
