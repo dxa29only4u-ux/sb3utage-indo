@@ -73,14 +73,20 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           ./tools/b-android.ps1 -Mode configure -Ndk $env:ANDROID_NDK_HOME -TranslatedJobs 3
-          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content generated\b\configure.log -Tail 200 | Write-Host
+            throw "CMake configure failed"
+          }
 
       - name: Compile native runtime
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           ./tools/b-android.ps1 -Mode build -Ndk $env:ANDROID_NDK_HOME -Jobs 4
-          if ($LASTEXITCODE -ne 0) { throw "Native build failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content generated\b\build.log -Tail 200 | Write-Host
+            throw "Native build failed"
+          }
 
       - name: Stage native libraries and assets
         shell: pwsh
