@@ -80,11 +80,11 @@ jobs:
           # on hosted runners, use the installed Windows SDK metadata explicitly.
           ./tools/build/Prepare-Dependencies.ps1 -Destination (Join-Path $PWD 'third_party\deps') -CppWinRtInput sdk
           $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
-          $ndk = Join-Path $sdk 'ndk\28.2.13676358'
+          $ndk = Join-Path $sdk 'ndk\29.0.14206865'
           if (!(Test-Path (Join-Path $ndk 'build\cmake\android.toolchain.cmake'))) {
             $sdkmanager = Get-ChildItem (Join-Path $sdk 'cmdline-tools') -Recurse -Filter sdkmanager.bat | Select-Object -First 1
             if (!$sdkmanager) { throw 'Android sdkmanager.bat was not found.' }
-            & $sdkmanager.FullName --sdk_root=$sdk 'ndk;28.2.13676358'
+            & $sdkmanager.FullName --sdk_root=$sdk 'ndk;29.0.14206865'
             if ($LASTEXITCODE -ne 0) { throw "NDK installation failed: $LASTEXITCODE" }
           }
           "ANDROID_NDK_HOME=$ndk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
