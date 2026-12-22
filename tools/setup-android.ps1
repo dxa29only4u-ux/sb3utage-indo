@@ -51,9 +51,9 @@ try {
 
 # 4. NDK 29 through the installed SDK sdkmanager (licenses already accepted there)
 $sdk = if ($env:ANDROID_HOME) { [IO.Path]::GetFullPath($env:ANDROID_HOME) } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
-$ndk = Join-Path $sdk 'ndk\28.2.13676358'
+$ndk = Join-Path $sdk 'ndk\29.0.14206865'
 if (-not (Test-Path $ndk)) {
     $sm = Get-ChildItem (Join-Path $sdk 'cmdline-tools') -Recurse -Filter sdkmanager.bat | Select-Object -First 1
-    & $sm.FullName --sdk_root=$sdk 'ndk;28.2.13676358'
+    & $sm.FullName --sdk_root=$sdk 'ndk;29.0.14206865'
 }
 Write-Host "done"
