@@ -113,6 +113,18 @@ jobs:
           dotnet $tr emit-build-shards --project $project --base-metadata generated/base_translation_output.json --base-functions-dir generated/functions --native-source-dir runtime/src --out generated/build_shards
           if ($LASTEXITCODE -ne 0) { throw 'Shard generation failed' }
 
+      - name: Verify Android Dawn sysroot
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sysroot = Join-Path $env:ANDROID_NDK_HOME 'toolchains\llvm\prebuilt\windows-x86_64\sysroot'
+          $logLib = Join-Path $sysroot 'usr\lib\aarch64-linux-android\28\liblog.so'
+          if (!(Test-Path $logLib)) { throw "NDK 29 sysroot is incomplete: $logLib" }
+          $stale = Get-ChildItem 'third_party\deps\dawn_prebuilt_android' -Recurse -File -Filter '*.cmake' |
+            Select-String -SimpleMatch '/usr/local/lib/android/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot'
+          if ($stale) { throw 'Dawn CMake package still contains a Linux NDK sysroot path.' }
+          Write-Host "Dawn imported sysroot paths match $sysroot"
+
       - name: Configure native Android build
         shell: pwsh
         run: |
