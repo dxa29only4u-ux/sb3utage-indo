@@ -56,4 +56,22 @@ if (-not (Test-Path $ndk)) {
     $sm = Get-ChildItem (Join-Path $sdk 'cmdline-tools') -Recurse -Filter sdkmanager.bat | Select-Object -First 1
     & $sm.FullName --sdk_root=$sdk 'ndk;29.0.14206865'
 }
+# The Android Dawn archive was built with Linux NDK 29 and exports those host paths
+# in DawnTargets*.cmake. Rebase only that sysroot to this Windows NDK installation.
+$linuxSysroot = '/usr/local/lib/android/sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/sysroot'
+$windowsSysroot = (Join-Path $ndk 'toolchains\llvm\prebuilt\windows-x86_64\sysroot').Replace('\', '/')
+$patchedDawnFiles = 0
+foreach ($file in Get-ChildItem -LiteralPath $dawn -Recurse -File -Filter '*.cmake') {
+    $content = [IO.File]::ReadAllText($file.FullName)
+    if ($content.Contains($linuxSysroot)) {
+        $content = $content.Replace($linuxSysroot, $windowsSysroot)
+        [IO.File]::WriteAllText($file.FullName, $content, [Text.UTF8Encoding]::new($false))
+        $patchedDawnFiles++
+    }
+}
+if ($patchedDawnFiles -eq 0) {
+    throw "Dawn package did not contain the expected Linux NDK sysroot reference: $linuxSysroot"
+}
+Write-Host "Rebased Android Dawn sysroot in $patchedDawnFiles CMake file(s)."
+
 Write-Host "done"
