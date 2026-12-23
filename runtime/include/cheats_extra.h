@@ -26,7 +26,7 @@ enum Index : int {
     kHatena99,          // 99 hatena boxes / samurai statues (GH01)
     kLottery999,        // 999 lottery draws left, kept (CP16/17)
     kMaxLevelsSeq,      // a new number: every general to level 200 and EXP MAX once (CP09)
-    kMaxWeaponsSeq,     // a new number: every weapon owned, level MAX, 6 slots, bonuses MAX once (CP23-26)
+    kMaxWeaponsSeq,     // a new number: all 7 weapons owned and level 100 for every general once
     kCount
 };
 
