@@ -1486,7 +1486,7 @@ final class SettingsMenu {
         extraToggle(AppSettings.XC_HATENA, Tr.t("99 Hatena Boxes"), Tr.t("99 hatena boxes and samurai statues in battle."));
         group(Tr.t("Combat Assist (Experimental)"));
         extraToggle(AppSettings.XC_PERFECT_PARRY, Tr.t("Perfect Parry Assist"),
-                Tr.t("Press L1 to open a 300 ms window. During the window, the game receives a fresh L1 press event each frame while guard stays held, giving its built-in parry timing another chance on an incoming hit. No L1 press means no window."));
+                Tr.t("While Guard (L1) is held, the game receives a fresh L1 press event every input frame, so its built-in Just Guard check can catch an incoming hit regardless of how long Guard has been held. Release Guard to stop."));
         group(Tr.t("Save Data Cheats"));
         extraToggle(AppSettings.XC_LOTTERY, Tr.t("Lottery: 999 Draws"), Tr.t("Keeps 999 BASARA lottery draws left."));
         actionRow(Tr.t("Max All Levels"), Tr.t("With your save loaded: every general to level 200 and EXP MAX. The save "
