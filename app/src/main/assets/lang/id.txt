@@ -1119,10 +1119,10 @@ Keeps 999 BASARA lottery draws left.	Sisa undian BASARA tetap 999 kali.
 Max All Levels	Semua Level MAX
 With your save loaded: every general to level 200 and EXP MAX. The save keeps it.	Dengan save termuat: semua jenderal jadi level 200 dan EXP MAX. Tersimpan di save.
 Unlock All Weapons + MAX Level	Buka Semua Senjata + Level MAX
-With your save loaded: every weapon owned, level MAX, 6 gear slots and resource bonuses MAX. The save keeps it.	Dengan save termuat: semua senjata dimiliki, level MAX, 6 slot perlengkapan, dan bonus sumber daya MAX. Tersimpan di save.
+With your save loaded: unlock all seven weapons for every general and set each weapon to level 100.	Dengan save termuat: buka ketujuh senjata untuk semua jenderal dan atur level setiap senjata ke 100.
 Apply	Terapkan
 Not possible yet: shop items and rebuying, lottery always Daikichi, local resource limits, Basara difficulty, no hit. Each needs the game's own code changed.	Belum bisa: barang toko dan beli ulang, undian selalu Daikichi, batas sumber daya lokal, tingkat kesulitan Basara, tanpa terkena serangan. Semuanya butuh perubahan pada kode game.
-Done: applied to your save in a moment. It stays once the game saves.	Selesai: diterapkan ke save-mu sebentar lagi. Tetap ada setelah game menyimpan.
+Request sent. The game applies it with your save loaded; check the equipment screen after a moment.	Perintah dikirim. Game menerapkannya setelah save dimuat; periksa layar perlengkapan beberapa saat kemudian.
 Use this in the game, with your save loaded: Back › Settings › Cheats.	Pakai ini di dalam game, saat save sudah dimuat: Kembali › Pengaturan › Cheat.
 Top-Down Camera (Experimental)	Kamera Atas (Eksperimental)
 Start New Save	Mulai Save Baru
