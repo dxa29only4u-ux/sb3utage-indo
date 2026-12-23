@@ -164,7 +164,7 @@ int32_t WriteStatus(uint32_t chan, uint32_t addr, const WiiRemoteInput::KpadSamp
     if (sample->hasClassic) {
         const uint32_t clHold = sample->clHold;
         Memory::Write32(addr + kClHold, clHold);
-        Memory::Write32(addr + kClTrig, (clHold & ~state.prevClHold) | sample->clTrig);
+        Memory::Write32(addr + kClTrig, clHold & ~state.prevClHold);
         Memory::Write32(addr + kClRelease, state.prevClHold & ~clHold);
         state.prevClHold = clHold;
         Memory::WriteFloat32(addr + kClLStick, sample->clLStick[0]);
