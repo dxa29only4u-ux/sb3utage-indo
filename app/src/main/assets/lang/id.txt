@@ -1084,7 +1084,7 @@ Oda Nobunaga's ultimate no longer flickers on PowerVR GPUs (an OPPO A54, an OPPO
 More Cheats	Cheat Tambahan
 Combat Assist (Experimental)	Bantuan Tempur (Eksperimental)
 Perfect Parry Assist	Bantuan Perfect Parry
-Press L1 to open a 300 ms window. During the window, the game receives a fresh L1 press event each frame while guard stays held, giving its built-in parry timing another chance on an incoming hit. No L1 press means no window.	Tekan L1 untuk membuka jendela 300 ms. Selama jendela aktif, game menerima event tekan L1 baru tiap frame sementara guard tetap tertahan, sehingga pemeriksaan timing parry bawaan game mendapat kesempatan lagi saat serangan masuk. Tanpa menekan L1, jendela tidak terbuka.
+While Guard (L1) is held, the game receives a fresh L1 press event every input frame, so its built-in Just Guard check can catch an incoming hit regardless of how long Guard has been held. Release Guard to stop.	Selama Guard (L1) ditahan, game menerima event tekan L1 baru di setiap frame input, sehingga pemeriksaan Just Guard bawaan game bisa menangkap serangan yang masuk meskipun Guard sudah lama ditahan. Lepaskan Guard untuk menghentikannya.
 In place of the Gecko codes that change the game's code, which cannot run in this port.	Pengganti kode Gecko yang mengubah kode game, yang tidak bisa jalan di port ini.
 Infinite HP for Player 2	HP Tak Terbatas untuk Pemain 2
 Player 2 loses no HP in battle either (two-player mode).	Pemain 2 juga tidak kehilangan HP di battle (mode dua pemain).
