@@ -27,11 +27,15 @@ enum Index : int {
     kLottery999,        // 999 lottery draws left, kept (CP16/17)
     kMaxLevelsSeq,      // a new number: every general to level 200 and EXP MAX once (CP09)
     kMaxWeaponsSeq,     // a new number: every weapon owned, level MAX, 6 slots, bonuses MAX once (CP23-26)
+    kPerfectParry,      // re-issue the Classic L press edge during a 300 ms window
     kCount
 };
 
 // From the launcher (any thread): `count` values in the order above; missing ones are 0.
 void Set(const int32_t* values, size_t count);
+
+// True when enabled and cheats are available; false during LAN play.
+bool PerfectParryActive();
 
 // Once a frame on the guest thread (Gecko::RunFrame calls it at the frame head).
 void Apply();
