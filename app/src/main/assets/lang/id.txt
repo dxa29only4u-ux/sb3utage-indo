@@ -1082,6 +1082,9 @@ Cheats change your save: back it up first (Saves & System). Off in LAN play.	Che
 The settings are arranged anew: a Quick tab first with what you change most, sections in every tab, rarely needed settings under Advanced, and short descriptions with ⓘ for the whole text. Graphics Presets (Lightest to Ultra, ★ for this phone) no longer lock any setting.	Pengaturan disusun ulang: tab Cepat di depan berisi yang paling sering diubah, bagian-bagian di setiap tab, pengaturan yang jarang dipakai di Lanjutan, dan deskripsi singkat dengan ⓘ untuk teks lengkapnya. Preset Grafis (Paling Ringan sampai Ultra, ★ untuk HP ini) tidak lagi mengunci pengaturan apa pun.
 Oda Nobunaga's ultimate no longer flickers on PowerVR GPUs (an OPPO A54, an OPPO A16): its dark streaks, drawn as lines, now go the same way as everything else there.	Ulti Oda Nobunaga tidak lagi berkedip di GPU PowerVR (OPPO A54, OPPO A16): garis-garis gelapnya kini digambar lewat jalur yang sama dengan yang lain di sana.
 More Cheats	Cheat Tambahan
+Combat Assist (Experimental)	Bantuan Tempur (Eksperimental)
+Perfect Parry Assist	Bantuan Perfect Parry
+While Guard (L1) is held, the game receives a fresh L1 press event every input frame, so its built-in Just Guard check can catch an incoming hit regardless of how long Guard has been held. Release Guard to stop.	Selama Guard (L1) ditahan, status Guard tetap aktif dan event tekan internal game dipicu ulang setiap frame agar serangan yang datang kapan saja bisa menjadi Just Guard. Lepaskan Guard untuk kembali ke perilaku normal.
 In place of the Gecko codes that change the game's code, which cannot run in this port.	Pengganti kode Gecko yang mengubah kode game, yang tidak bisa jalan di port ini.
 Infinite HP for Player 2	HP Tak Terbatas untuk Pemain 2
 Player 2 loses no HP in battle either (two-player mode).	Pemain 2 juga tidak kehilangan HP di battle (mode dua pemain).

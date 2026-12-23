@@ -1,9 +1,11 @@
 #include "netplay_ui.h"
 #include "settings_overlay.h"
 #include "frame_input.h"
+#include "cheats_extra.h"
 #include "hle_stubs.h"
 #include "input_bindings.h"
 #include "memory.h"
+#include "runtime_log.h"
 #include "wii_remote_input.h"
 
 #include <algorithm>
@@ -243,6 +245,63 @@ void WriteUnifiedStatus(uint32_t addr, const WiiRemoteInput::KpadSample* sample)
     }
 }
 
+// Utage's controller manager is held at r13 - 0x646C (SDA base 0x808FA520).
+// It owns four 0x300-byte controller records starting at +0x20. The game's
+// KPADStatus parser (0x807EB8C0) keeps its previous logical button mask at
+// record +0x110 and derives press edges as current & (current ^ previous).
+//
+// Re-arm only Classic-L's previous bit while L is currently held. The parser
+// then sees a fresh press edge while its current held bit remains set. When L
+// is released this function does nothing, so the game's normal release edge is
+// preserved.
+void ReArmUtageGuardEdge(uint32_t chan, const WiiRemoteInput::KpadSample& sample) {
+    constexpr uint32_t kManagerPointerSlot = 0x808F40B4;
+    constexpr uint32_t kRecordStart = 0x20;
+    constexpr uint32_t kRecordStride = 0x300;
+    constexpr uint32_t kRecordChannel = 0x05;
+    constexpr uint32_t kPreviousButtons = 0x110;
+    constexpr uint32_t kClassicL = 0x2000;
+    // In 0x807EB8C0, KPAD clHold bit 0x2000 (Classic L) maps to game mask 0x01000000.
+    constexpr uint32_t kGameGuardL = 0x01000000;
+    constexpr uint32_t kRecordCount = 4;
+
+    if (!CheatsExtra::PerfectParryActive() || !sample.hasClassic || (sample.clHold & kClassicL) == 0) {
+        return;
+    }
+
+    uint32_t manager = 0;
+    if (!Memory::TryRead32(kManagerPointerSlot, manager) || (manager & 3u) != 0 ||
+        !Memory::Contains(manager, kRecordStart + kRecordCount * kRecordStride)) {
+        return;
+    }
+
+    for (uint32_t i = 0; i < kRecordCount; ++i) {
+        const uint32_t record = manager + kRecordStart + i * kRecordStride;
+        uint8_t recordChan = 0xFF;
+        try {
+            recordChan = Memory::Read8(record + kRecordChannel);
+        } catch (const Memory::AccessViolation&) {
+            return;
+        }
+        if (recordChan != chan) {
+            continue;
+        }
+
+        uint32_t previous = 0;
+        if (!Memory::TryRead32(record + kPreviousButtons, previous) || (previous & kGameGuardL) == 0) {
+            return;
+        }
+        if (Memory::TryWrite32(record + kPreviousButtons, previous & ~kGameGuardL)) {
+            static bool s_logged = false;
+            if (!s_logged) {
+                s_logged = true;
+                RT_LOGF(RT_TAG_RUNTIME, "Perfect Parry Assist: re-arming Guard edge for KPAD channel %u\n", chan);
+            }
+        }
+        return;
+    }
+}
+
 // Neutral sticks and no buttons while an overlay owns input; the remote stays connected.
 bool ReadSample(uint32_t chan, WiiRemoteInput::KpadSample& sample) {
     if (FrameInput::Active()) {
@@ -281,6 +340,9 @@ extern "C" int32_t KPAD__Read_HLE(uint32_t chan, uint32_t statusPtr, uint32_t co
     }
     WiiRemoteInput::KpadSample sample;
     const bool have = ReadSample(chan, sample);
+    if (have) {
+        ReArmUtageGuardEdge(chan, sample);
+    }
     try {
         return WriteStatus(chan, statusPtr, have ? &sample : nullptr);
     } catch (const Memory::AccessViolation&) {

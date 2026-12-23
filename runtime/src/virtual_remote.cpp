@@ -564,7 +564,8 @@ bool Sample(uint32_t chan, WiiRemoteInput::KpadSample& sample) {
         UtageLockOnPlayerStick(intent.rStick[0]);  // a flick switches the locked enemy
         if (intent.rStick[0] == 0.0f) intent.rStick[0] = UtageLockOnStickX();
     }
-    if (InputBindings::InputBlocked()) {
+    const bool inputBlocked = InputBindings::InputBlocked();
+    if (inputBlocked) {
         intent = {};  // the settings overlay owns input; the remote stays connected at rest
     }
     sample = {};

@@ -241,6 +241,10 @@ void Set(const int32_t* values, size_t count) {
     g_weaponsDone.compare_exchange_strong(none, V(kMaxWeaponsSeq));
 }
 
+bool PerfectParryActive() {
+    return V(kPerfectParry) != 0 && Cheats::Available();
+}
+
 void Apply() {
     if (!Cheats::Available()) return;
     static uint32_t s_frame = 0;
