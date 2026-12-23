@@ -67,7 +67,6 @@ constexpr int kShakeFrames = 10;
 constexpr float kMaxTiltRadians = 0.7853982f;  // 45 degrees
 constexpr float kTiltFollow = 0.3f;            // share of the way to the requested tilt per frame
 constexpr int kTriggerThreshold = 128;         // of 255
-constexpr uint64_t kPerfectParryWindowNs = 300'000'000;
 // aurora's PADRead polls SDL; the game probes and reads all four channels each frame.
 constexpr uint64_t kPadRefreshNs = 4'000'000;
 
@@ -85,11 +84,6 @@ struct Motion {
     int shakeFramesLeft = 0;
     uint32_t shakePhase = 0;
     float tilt = 0.0f;
-};
-
-struct ParryAssistState {
-    bool guardWasHeld = false;
-    uint64_t windowEndsNs = 0;
 };
 
 // Written by the Android UI thread (SetTouchState), read on the guest thread. The *SinceRead
@@ -125,7 +119,6 @@ std::array<PADStatus, PAD_MAX_CONTROLLERS> g_pads{};
 uint64_t g_padsReadNs = 0;
 bool g_keyboardOnAPort = false;
 std::array<Motion, PAD_MAX_CONTROLLERS> g_motion{};
-std::array<ParryAssistState, PAD_MAX_CONTROLLERS> g_parryAssist{};
 std::array<bool, PAD_MAX_CONTROLLERS> g_announced{};
 
 // Test hook for checking the gamepad mapping without hardware: BASARA_VIRTUAL_GAMEPAD=1 attaches an
@@ -438,28 +431,14 @@ void AnnounceLocked(uint32_t chan, bool pad, uint32_t port) {
     RT_LOGF(RT_TAG_RUNTIME, "player %u: %s as a sideways Wii Remote\n", chan + 1, source);
 }
 
-// Re-issue the Classic L trigger edge during a short window. The guard hold stays asserted,
-// so the game's own attack/parry collision check decides whether an incoming hit is parried.
-void ApplyPerfectParryAssist(uint32_t chan, bool inputBlocked, Intent& intent, WiiRemoteInput::KpadSample& sample) {
-    ParryAssistState& state = g_parryAssist[chan];
-    if (inputBlocked || !CheatsExtra::PerfectParryActive()) {
-        state = {};
+// While Guard is physically held, send a fresh Classic-L trigger edge on every input
+// sample. This keeps the game's native Just Guard check eligible for any incoming hit,
+// even when the hit arrives long after Guard was first pressed. Releasing Guard stops it.
+void ApplyPerfectParryAssist(bool inputBlocked, Intent& intent, WiiRemoteInput::KpadSample& sample) {
+    if (inputBlocked || !CheatsExtra::PerfectParryActive() || (intent.cl & kClL) == 0) {
         return;
     }
 
-    const bool physicalGuard = (intent.cl & kClL) != 0;
-    const uint64_t now = SDL_GetTicksNS();
-    if (physicalGuard && !state.guardWasHeld) {
-        state.windowEndsNs = now + kPerfectParryWindowNs;
-    }
-    state.guardWasHeld = physicalGuard;
-
-    if (state.windowEndsNs == 0 || now >= state.windowEndsNs) {
-        state.windowEndsNs = 0;
-        return;
-    }
-
-    intent.cl |= kClL;
     intent.triggerL = 255;
     sample.clTrig |= kClL;
 }
