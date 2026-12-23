@@ -239,7 +239,7 @@ bool MaxWeapons(uint32_t root) {
         static bool s_logged = false;
         if (!s_logged) {
             s_logged = true;
-            RT_LOGF(RT_TAG_OS, "cheats: unlocked and max-levelled all %u weapons\\n", kTotalWeapons);
+            RT_LOGF(RT_TAG_OS, "cheats: unlocked and max-levelled all %u weapons\n", kTotalWeapons);
         }
         return true;
     }
@@ -247,7 +247,7 @@ bool MaxWeapons(uint32_t root) {
     static bool s_pendingLogged = false;
     if (!s_pendingLogged) {
         s_pendingLogged = true;
-        RT_LOGF(RT_TAG_OS, "cheats: weapon apply pending (owned fields %u/%u, level fields %u/%u)\\n",
+        RT_LOGF(RT_TAG_OS, "cheats: weapon apply pending (owned fields %u/%u, level fields %u/%u)\n",
                 owned, kTotalWeapons, levelled, kTotalWeapons);
     }
     return false;
