@@ -776,6 +776,17 @@ static struct {
   bool dirty = true;
 } g_grade;
 
+static wgpu::RenderPipeline g_GradeBloomPipeline;
+static wgpu::RenderPipeline g_BloomExtractPipeline;
+static wgpu::RenderPipeline g_BloomBlurXPipeline;
+static wgpu::RenderPipeline g_BloomBlurYPipeline;
+static TextureWithSampler g_bloomA;
+static TextureWithSampler g_bloomB;
+static wgpu::BindGroup g_bloomABindGroup;
+static wgpu::BindGroup g_bloomBBindGroup;
+static uint32_t g_bloomWidth = 0;
+static uint32_t g_bloomHeight = 0;
+
 void create_copy_pipeline() {
   wgpu::ShaderSourceWGSL sourceDescriptor{};
   sourceDescriptor.code = R"""(
@@ -853,9 +864,63 @@ struct Grade {
 };
 @group(1) @binding(0)
 var<uniform> grade: Grade;
+@group(2) @binding(0)
+var bloom_sampler: sampler;
+@group(2) @binding(1)
+var bloom_texture: texture_2d<f32>;
 
 fn grade_tap(uv: vec2<f32>) -> vec3<f32> {
     return textureSampleLevel(efb_texture, efb_sampler, uv, 0.0).rgb;
+}
+
+// Downsample and soft-knee bright extraction are combined in this first quarter-res pass.
+fn extract_bloom(uv: vec2<f32>) -> vec3<f32> {
+    let px = 1.0 / vec2<f32>(textureDimensions(efb_texture));
+    let source = 0.25 * (
+        grade_tap(uv + vec2<f32>(-1.0, -1.0) * px) +
+        grade_tap(uv + vec2<f32>( 1.0, -1.0) * px) +
+        grade_tap(uv + vec2<f32>(-1.0,  1.0) * px) +
+        grade_tap(uv + vec2<f32>( 1.0,  1.0) * px));
+    let luma = dot(source, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let threshold = grade.effects.y;
+    let knee = max(0.001, grade.effects.w);
+    let soft = clamp(luma - threshold + knee, 0.0, 2.0 * knee);
+    let softContribution = soft * soft * (0.25 / knee);
+    let contribution = max(luma - threshold, softContribution);
+    return source * (contribution / max(luma, 0.0001));
+}
+
+fn bloom_blur_x(uv: vec2<f32>) -> vec3<f32> {
+    let texel = vec2<f32>(grade.effects.z / f32(textureDimensions(efb_texture).x), 0.0);
+    return grade_tap(uv - 2.0 * texel) * 0.06136 +
+           grade_tap(uv - texel)       * 0.24477 +
+           grade_tap(uv)               * 0.38774 +
+           grade_tap(uv + texel)       * 0.24477 +
+           grade_tap(uv + 2.0 * texel) * 0.06136;
+}
+
+fn bloom_blur_y(uv: vec2<f32>) -> vec3<f32> {
+    let texel = vec2<f32>(0.0, grade.effects.z / f32(textureDimensions(efb_texture).y));
+    return grade_tap(uv - 2.0 * texel) * 0.06136 +
+           grade_tap(uv - texel)       * 0.24477 +
+           grade_tap(uv)               * 0.38774 +
+           grade_tap(uv + texel)       * 0.24477 +
+           grade_tap(uv + 2.0 * texel) * 0.06136;
+}
+
+@fragment
+fn fs_bloom_extract(in: VertexOutput) -> @location(0) vec4<f32> {
+    return vec4(extract_bloom(in.uv), 1.0);
+}
+
+@fragment
+fn fs_bloom_blur_x(in: VertexOutput) -> @location(0) vec4<f32> {
+    return vec4(bloom_blur_x(in.uv), 1.0);
+}
+
+@fragment
+fn fs_bloom_blur_y(in: VertexOutput) -> @location(0) vec4<f32> {
+    return vec4(bloom_blur_y(in.uv), 1.0);
 }
 
 fn fxaa(uv: vec2<f32>) -> vec3<f32> {
@@ -882,19 +947,18 @@ fn fxaa(uv: vec2<f32>) -> vec3<f32> {
     return b;
 }
 
-@fragment
-fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
-    var color = grade_tap(in.uv);
+fn grade_color(uv: vec2<f32>) -> vec3<f32> {
+    var color = grade_tap(uv);
     if (grade.flags.x > 0.5) {
-        color = fxaa(in.uv);
+        color = fxaa(uv);
     }
     if (grade.flags.z > 0.5) {
         // Contrast Adaptive Sharpening: five-tap cross with local contrast weighting.
         let px = 1.0 / vec2<f32>(textureDimensions(efb_texture));
-        let n = grade_tap(in.uv - vec2<f32>(0.0, px.y));
-        let s = grade_tap(in.uv + vec2<f32>(0.0, px.y));
-        let w = grade_tap(in.uv - vec2<f32>(px.x, 0.0));
-        let e = grade_tap(in.uv + vec2<f32>(px.x, 0.0));
+        let n = grade_tap(uv - vec2<f32>(0.0, px.y));
+        let s = grade_tap(uv + vec2<f32>(0.0, px.y));
+        let w = grade_tap(uv - vec2<f32>(px.x, 0.0));
+        let e = grade_tap(uv + vec2<f32>(px.x, 0.0));
         let lo = min(color, min(min(n, s), min(w, e)));
         let hi = max(color, max(max(n, s), max(w, e)));
         let amp = sqrt(clamp(min(lo, vec3<f32>(1.0) - hi) / max(hi, vec3<f32>(0.0001)),
@@ -903,9 +967,7 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
         color = clamp((color + weight * (n + s + w + e)) / (vec3<f32>(1.0) + 4.0 * weight),
                       vec3<f32>(0.0), vec3<f32>(1.0));
     }
-    // Selective vibrance: lift muted colours more than already-saturated ones.
-    // Chroma is max(R,G,B)-min(R,G,B); the smooth attenuation avoids clipping vivid
-    // colours while preserving their hue. Intensity 0 disables the operation.
+    // Selective vibrance lifts muted colours more than already-saturated ones.
     let maxChannel = max(color.r, max(color.g, color.b));
     let minChannel = min(color.r, min(color.g, color.b));
     let chroma = maxChannel - minChannel;
@@ -916,7 +978,19 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
     let luma = dot(bright, vec3<f32>(0.2125, 0.7154, 0.0721));
     let saturated = mix(vec3<f32>(luma), bright, grade.adjust.z);
     let contrasted = mix(vec3<f32>(0.5), saturated, grade.adjust.y);
-    return vec4(pow(clamp(contrasted, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(grade.adjust.w)), 1.0);
+    return pow(clamp(contrasted, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(grade.adjust.w));
+}
+
+@fragment
+fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
+    return vec4(grade_color(in.uv), 1.0);
+}
+
+@fragment
+fn fs_grade_bloom(in: VertexOutput) -> @location(0) vec4<f32> {
+    let color = grade_color(in.uv);
+    let glow = textureSampleLevel(bloom_texture, bloom_sampler, in.uv, 0.0).rgb;
+    return vec4(clamp(color + glow * grade.effects.x, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 )""";
   const wgpu::ShaderModuleDescriptor moduleDescriptor{
@@ -1010,12 +1084,39 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
       .bindGroupLayoutCount = gradeLayouts.size(),
       .bindGroupLayouts = gradeLayouts.data(),
   };
+  const auto gradePipelineLayout = g_device.CreatePipelineLayout(&gradePipelineLayoutDescriptor);
   wgpu::FragmentState gradeFragment = fragmentState;
   gradeFragment.entryPoint = "fs_grade";
   auto gradeDescriptor = pipelineDescriptor;
-  gradeDescriptor.layout = g_device.CreatePipelineLayout(&gradePipelineLayoutDescriptor);
+  gradeDescriptor.layout = gradePipelineLayout;
   gradeDescriptor.fragment = &gradeFragment;
   g_GradePipeline = g_device.CreateRenderPipeline(&gradeDescriptor);
+
+  // Extract and blur stages use the same source and grade layouts.
+  wgpu::FragmentState bloomFragment = fragmentState;
+  auto bloomDescriptor = gradeDescriptor;
+  bloomFragment.entryPoint = "fs_bloom_extract";
+  bloomDescriptor.fragment = &bloomFragment;
+  g_BloomExtractPipeline = g_device.CreateRenderPipeline(&bloomDescriptor);
+  bloomFragment.entryPoint = "fs_bloom_blur_x";
+  bloomDescriptor.fragment = &bloomFragment;
+  g_BloomBlurXPipeline = g_device.CreateRenderPipeline(&bloomDescriptor);
+  bloomFragment.entryPoint = "fs_bloom_blur_y";
+  bloomDescriptor.fragment = &bloomFragment;
+  g_BloomBlurYPipeline = g_device.CreateRenderPipeline(&bloomDescriptor);
+
+  const std::array bloomLayouts{g_CopyBindGroupLayout, gradeLayout, g_CopyBindGroupLayout};
+  const wgpu::PipelineLayoutDescriptor bloomLayoutDescriptor{
+      .bindGroupLayoutCount = bloomLayouts.size(),
+      .bindGroupLayouts = bloomLayouts.data(),
+  };
+  const auto bloomPipelineLayout = g_device.CreatePipelineLayout(&bloomLayoutDescriptor);
+  wgpu::FragmentState gradeBloomFragment = fragmentState;
+  gradeBloomFragment.entryPoint = "fs_grade_bloom";
+  auto gradeBloomDescriptor = gradeDescriptor;
+  gradeBloomDescriptor.layout = bloomPipelineLayout;
+  gradeBloomDescriptor.fragment = &gradeBloomFragment;
+  g_GradeBloomPipeline = g_device.CreateRenderPipeline(&gradeBloomDescriptor);
   const wgpu::BufferDescriptor gradeBufferDescriptor{
       .label = "Screen Colours Uniform",
       .usage = wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst,
@@ -1038,20 +1139,21 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
 }
 
 bool prepare_color_grade() noexcept {
-  if (!g_GradePipeline) {
-    return false;
-  }
+  if (!g_GradePipeline) return false;
   std::lock_guard lock(g_gradeMutex);
-  const bool active = g_grade.fxaa || g_grade.sharpen || g_grade.brightness != 50 || g_grade.contrast != 50 ||
-                      g_grade.saturation != 50 || g_grade.gamma != 50 || g_grade.vibrance > 0;
+  const bool bloomActive = g_grade.bloom && g_grade.intensity > 0;
+  const bool active = g_grade.fxaa || bloomActive || g_grade.sharpen || g_grade.brightness != 50 ||
+                      g_grade.contrast != 50 || g_grade.saturation != 50 || g_grade.gamma != 50 ||
+                      g_grade.vibrance > 0;
   if (active && g_grade.dirty) {
-    // 0-100 with 50 as drawn: factors 0-2 for brightness, contrast and saturation, gamma 0.5-2.
     const float gamma = std::pow(2.f, (static_cast<float>(g_grade.gamma) - 50.f) / 50.f);
     const GradeUniform uniform{
         .adjust = {static_cast<float>(g_grade.brightness) / 50.f, static_cast<float>(g_grade.contrast) / 50.f,
                    static_cast<float>(g_grade.saturation) / 50.f, 1.f / gamma},
-        .flags = {g_grade.fxaa ? 1.f : 0.f, 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
-        .effects = {g_grade.intensity / 100.f, g_grade.threshold / 100.f, g_grade.radius / 10.f, 0.05f + g_grade.softness / 100.f * 0.7f},
+        .flags = {g_grade.fxaa ? 1.f : 0.f, bloomActive ? 1.f : 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
+        .effects = {g_grade.intensity / 100.f, g_grade.threshold / 100.f,
+                    std::max(0.5f, g_grade.radius / 20.f),
+                    0.05f + g_grade.softness / 100.f * 0.7f},
         .extra = {g_grade.strength / 100.f, g_grade.vibrance / 100.f, 0.f, 0.f},
     };
     g_queue.WriteBuffer(g_GradeBuffer, 0, &uniform, sizeof(uniform));
@@ -1060,10 +1162,73 @@ bool prepare_color_grade() noexcept {
   return active;
 }
 
-void draw_color_grade(const wgpu::RenderPassEncoder& pass, const wgpu::BindGroup& source) noexcept {
-  pass.SetPipeline(g_GradePipeline);
+static bool ensure_bloom_targets(uint32_t sourceWidth, uint32_t sourceHeight) noexcept {
+  const uint32_t width = std::max(1u, (sourceWidth + 3u) / 4u);
+  const uint32_t height = std::max(1u, (sourceHeight + 3u) / 4u);
+  if (width == g_bloomWidth && height == g_bloomHeight && g_bloomABindGroup && g_bloomBBindGroup) return true;
+  g_bloomABindGroup = {};
+  g_bloomBBindGroup = {};
+  g_bloomA = {};
+  g_bloomB = {};
+  g_bloomWidth = 0;
+  g_bloomHeight = 0;
+  auto bloomA = create_render_texture(width, height, false);
+  auto bloomB = create_render_texture(width, height, false);
+  if (!bloomA.texture || !bloomB.texture) {
+    Log.warn("Multi-pass bloom render targets could not be created; bloom is skipped");
+    return false;
+  }
+  auto bloomABindGroup = create_copy_bind_group(bloomA);
+  auto bloomBBindGroup = create_copy_bind_group(bloomB);
+  if (!bloomABindGroup || !bloomBBindGroup) {
+    Log.warn("Multi-pass bloom bind groups could not be created; bloom is skipped");
+    return false;
+  }
+  g_bloomA = std::move(bloomA);
+  g_bloomB = std::move(bloomB);
+  g_bloomABindGroup = std::move(bloomABindGroup);
+  g_bloomBBindGroup = std::move(bloomBBindGroup);
+  g_bloomWidth = width;
+  g_bloomHeight = height;
+  return true;
+}
+
+wgpu::BindGroup encode_color_bloom(wgpu::CommandEncoder& encoder, const wgpu::BindGroup& source,
+                                   uint32_t sourceWidth, uint32_t sourceHeight) noexcept {
+  {
+    std::lock_guard lock(g_gradeMutex);
+    if (!g_grade.bloom || g_grade.intensity <= 0) return {};
+  }
+  if (!g_BloomExtractPipeline || !g_BloomBlurXPipeline || !g_BloomBlurYPipeline ||
+      !ensure_bloom_targets(sourceWidth, sourceHeight)) return {};
+  const auto encodePass = [&](const char* label, const wgpu::TextureView& target,
+                              const wgpu::RenderPipeline& pipeline, const wgpu::BindGroup& input) {
+    const wgpu::RenderPassColorAttachment attachment{
+        .view = target, .loadOp = wgpu::LoadOp::Clear, .storeOp = wgpu::StoreOp::Store,
+    };
+    const wgpu::RenderPassDescriptor descriptor{
+        .label = label, .colorAttachmentCount = 1, .colorAttachments = &attachment,
+    };
+    const auto pass = encoder.BeginRenderPass(&descriptor);
+    pass.SetPipeline(pipeline);
+    pass.SetBindGroup(0, input, 0, nullptr);
+    pass.SetBindGroup(1, g_GradeBindGroup, 0, nullptr);
+    pass.SetViewport(0.f, 0.f, static_cast<float>(g_bloomWidth), static_cast<float>(g_bloomHeight), 0.f, 1.f);
+    pass.Draw(3);
+    pass.End();
+  };
+  encodePass("Bloom quarter-resolution bright extract", g_bloomA.view, g_BloomExtractPipeline, source);
+  encodePass("Bloom quarter-resolution horizontal blur", g_bloomB.view, g_BloomBlurXPipeline, g_bloomABindGroup);
+  encodePass("Bloom quarter-resolution vertical blur", g_bloomA.view, g_BloomBlurYPipeline, g_bloomBBindGroup);
+  return g_bloomABindGroup;
+}
+
+void draw_color_grade(const wgpu::RenderPassEncoder& pass, const wgpu::BindGroup& source,
+                      const wgpu::BindGroup& bloom) noexcept {
+  pass.SetPipeline(bloom && g_GradeBloomPipeline ? g_GradeBloomPipeline : g_GradePipeline);
   pass.SetBindGroup(0, source, 0, nullptr);
   pass.SetBindGroup(1, g_GradeBindGroup, 0, nullptr);
+  if (bloom && g_GradeBloomPipeline) pass.SetBindGroup(2, bloom, 0, nullptr);
   pass.Draw(3);
 }
 
@@ -1737,6 +1902,17 @@ void shutdown() {
   g_CopyBindGroupLayout = {};
   g_CopyPipeline = {};
   g_CopyPipelineRotated = {};
+  g_GradePipeline = {};
+  g_GradeBloomPipeline = {};
+  g_BloomExtractPipeline = {};
+  g_BloomBlurXPipeline = {};
+  g_BloomBlurYPipeline = {};
+  g_bloomABindGroup = {};
+  g_bloomBBindGroup = {};
+  g_bloomA = {};
+  g_bloomB = {};
+  g_bloomWidth = 0;
+  g_bloomHeight = 0;
   g_CopyBindGroup = {};
   g_frameBuffer = {};
   g_frameBufferResolved = {};

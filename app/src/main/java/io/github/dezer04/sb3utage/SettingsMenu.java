@@ -313,15 +313,18 @@ final class SettingsMenu {
         }
         toggleRow("Anime Vibrant", "Selective vibrance: boosts muted colours while restraining already-vivid colours. Requires Upscaler Off.",
                 settings.animeVibrant(), plain, on -> settings.setAnimeVibrant(on));
+        toggleRow("Soft Bloom", "Quarter-resolution multi-pass highlight glow with separable blur. Requires Upscaler Off.",
+                settings.animeBloom(), plain, on -> settings.setAnimeBloom(on));
         toggleRow("CAS Sharpening", "Contrast Adaptive Sharpening. Requires Upscaler Off.",
                 settings.animeSharpen(), plain, on -> settings.setAnimeSharpen(on));
-        final String[] effectNames = {Tr.t("CAS Strength"), Tr.t("Vibrance Intensity")};
+        final String[] effectNames = {Tr.t("Bloom Intensity"), Tr.t("Bloom Threshold"), Tr.t("Bloom Radius"),
+                Tr.t("Bloom Softness"), Tr.t("CAS Strength"), Tr.t("Vibrance Intensity")};
         for (int i = 0; i < effectNames.length; ++i) {
-            final int which = i + 4;
+            final int which = i;
             sliderRow(effectNames[i], levels, Math.round(settings.effectLevel(which) / 5f), plain,
                     step -> settings.setEffectLevel(which, step * 5));
         }
-        actionRow(Tr.t("Reset Effect Levels"), Tr.t("Restore CAS and vibrance sliders to defaults."),
+        actionRow(Tr.t("Reset Effect Levels"), Tr.t("Restore bloom, CAS and vibrance sliders to defaults."),
                 Tr.t("Reset"), () -> { settings.resetEffectLevels(); show(section); });
         toggleRow(Tr.t("Smooth Edges (FXAA)"), plain
                         ? Tr.t("Smooths jagged edges, as Dolphin's FXAA. Costs a little GPU: on weaker phones (PowerVR, "

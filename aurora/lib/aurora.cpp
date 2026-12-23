@@ -1522,6 +1522,9 @@ wgpu::BindGroup encode_presentation_snapshot(wgpu::CommandEncoder& encoder,
   }
   // Screen Colours and FXAA ride on the plain copy (no upscaler): uploaded before the pass begins.
   const bool colorGrade = !sgsrUpscaled && !fsrUpscaled && webgpu::prepare_color_grade();
+  const auto bloomBindGroup = colorGrade
+      ? webgpu::encode_color_bloom(encoder, presentBindGroup, presentSource.size.width, presentSource.size.height)
+      : wgpu::BindGroup{};
   {
     const std::array attachments{
         wgpu::RenderPassColorAttachment{
@@ -1543,7 +1546,7 @@ wgpu::BindGroup encode_presentation_snapshot(wgpu::CommandEncoder& encoder,
     } else if (fsrUpscaled) {
       webgpu::fsr::draw_sharpened(pass);
     } else if (colorGrade) {
-      webgpu::draw_color_grade(pass, presentBindGroup);
+      webgpu::draw_color_grade(pass, presentBindGroup, bloomBindGroup);
     } else {
       pass.SetPipeline(webgpu::g_CopyPipeline);
       pass.SetBindGroup(0, presentBindGroup, 0, nullptr);

@@ -65,7 +65,10 @@ extern wgpu::BindGroupLayout g_CopyBindGroupLayout;
 // prepare_color_grade uploads a change and says whether colours or FXAA are on; then draw_color_grade
 // draws the copy in place of g_CopyPipeline.
 bool prepare_color_grade() noexcept;
-void draw_color_grade(const wgpu::RenderPassEncoder& pass, const wgpu::BindGroup& source) noexcept;
+wgpu::BindGroup encode_color_bloom(wgpu::CommandEncoder& encoder, const wgpu::BindGroup& source,
+                                   uint32_t sourceWidth, uint32_t sourceHeight) noexcept;
+void draw_color_grade(const wgpu::RenderPassEncoder& pass, const wgpu::BindGroup& source,
+                      const wgpu::BindGroup& bloom) noexcept;
 extern wgpu::BindGroup g_CopyBindGroup;
 extern wgpu::Instance g_instance;
 extern bool g_bcTexturesSupported;
