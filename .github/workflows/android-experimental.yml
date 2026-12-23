@@ -2,7 +2,7 @@ name: Android experimental APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/unlock-max-weapons]
     paths:
       - ".github/workflows/android-experimental.yml"
       - "app/**"
