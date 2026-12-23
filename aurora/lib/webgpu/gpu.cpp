@@ -888,40 +888,21 @@ fn fs_grade(in: VertexOutput) -> @location(0) vec4<f32> {
     if (grade.flags.x > 0.5) {
         color = fxaa(in.uv);
     }
-    // Single-pass bloom: a soft-knee bright pass with a wider, weighted
-    // eight-tap kernel. No additional render targets or blur passes.
     if (grade.flags.z > 0.5) {
-        let px = 1.5 / vec2<f32>(textureDimensions(efb_texture));
-        let blur = 0.25 * (grade_tap(in.uv + vec2<f32>(px.x, 0.0)) +
-                           grade_tap(in.uv - vec2<f32>(px.x, 0.0)) +
-                           grade_tap(in.uv + vec2<f32>(0.0, px.y)) +
-                           grade_tap(in.uv - vec2<f32>(0.0, px.y)));
-        color = clamp(color + grade.extra.x * (color - blur), vec3<f32>(0.0), vec3<f32>(1.0));
+        // Contrast Adaptive Sharpening: five-tap cross with local contrast weighting.
+        let px = 1.0 / vec2<f32>(textureDimensions(efb_texture));
+        let n = grade_tap(in.uv - vec2<f32>(0.0, px.y));
+        let s = grade_tap(in.uv + vec2<f32>(0.0, px.y));
+        let w = grade_tap(in.uv - vec2<f32>(px.x, 0.0));
+        let e = grade_tap(in.uv + vec2<f32>(px.x, 0.0));
+        let lo = min(color, min(min(n, s), min(w, e)));
+        let hi = max(color, max(max(n, s), max(w, e)));
+        let amp = sqrt(clamp(min(lo, vec3<f32>(1.0) - hi) / max(hi, vec3<f32>(0.0001)),
+                             vec3<f32>(0.0), vec3<f32>(1.0)));
+        let weight = -amp / (8.0 - 3.0 * grade.extra.x);
+        color = clamp((color + weight * (n + s + w + e)) / (vec3<f32>(1.0) + 4.0 * weight),
+                      vec3<f32>(0.0), vec3<f32>(1.0));
     }
-    if (grade.flags.y > 0.5) {
-        let px = max(0.5, grade.effects.z) / vec2<f32>(textureDimensions(efb_texture));
-        let offsets = array<vec2<f32>, 8>(
-            vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0),
-            vec2<f32>(0.0, 1.0), vec2<f32>(0.0, -1.0),
-            vec2<f32>(0.7071, 0.7071), vec2<f32>(-0.7071, 0.7071),
-            vec2<f32>(0.7071, -0.7071), vec2<f32>(-0.7071, -0.7071));
-        var glow = vec3<f32>(0.0);
-        for (var i = 0u; i < 8u; i = i + 1u) {
-            let sampleColor = grade_tap(in.uv + offsets[i] * px);
-            let luma = dot(sampleColor, vec3<f32>(0.2126, 0.7152, 0.0722));
-            let knee = smoothstep(grade.effects.y, min(1.001, grade.effects.y + max(0.01, grade.effects.w)), luma);
-            glow += sampleColor * knee;
-        }
-        color += glow * (grade.effects.x / 8.0);
-    }
-    // Lightweight ACES-inspired filmic shoulder, blended in display space.
-    // This is a post-process approximation: the source is an LDR framebuffer.
-    // Normalize white to keep white UI elements close to their original level.
-    let filmicInput = max(color, vec3<f32>(0.0));
-    let filmic = clamp((filmicInput * (2.51 * filmicInput + vec3<f32>(0.03))) /
-                       (filmicInput * (2.43 * filmicInput + vec3<f32>(0.59)) + vec3<f32>(0.14)),
-                       vec3<f32>(0.0), vec3<f32>(1.0));
-    color = mix(color, filmic, grade.extra.z);
     // Selective vibrance: lift muted colours more than already-saturated ones.
     // Chroma is max(R,G,B)-min(R,G,B); the smooth attenuation avoids clipping vivid
     // colours while preserving their hue. Intensity 0 disables the operation.
@@ -1061,18 +1042,17 @@ bool prepare_color_grade() noexcept {
     return false;
   }
   std::lock_guard lock(g_gradeMutex);
-  constexpr float filmicStrength = 0.35f;
-  const bool active = g_grade.fxaa || g_grade.bloom || g_grade.sharpen || g_grade.brightness != 50 || g_grade.contrast != 50 ||
-                      g_grade.saturation != 50 || g_grade.gamma != 50 || g_grade.vibrance > 0 || filmicStrength > 0.f;
+  const bool active = g_grade.fxaa || g_grade.sharpen || g_grade.brightness != 50 || g_grade.contrast != 50 ||
+                      g_grade.saturation != 50 || g_grade.gamma != 50 || g_grade.vibrance > 0;
   if (active && g_grade.dirty) {
     // 0-100 with 50 as drawn: factors 0-2 for brightness, contrast and saturation, gamma 0.5-2.
     const float gamma = std::pow(2.f, (static_cast<float>(g_grade.gamma) - 50.f) / 50.f);
     const GradeUniform uniform{
         .adjust = {static_cast<float>(g_grade.brightness) / 50.f, static_cast<float>(g_grade.contrast) / 50.f,
                    static_cast<float>(g_grade.saturation) / 50.f, 1.f / gamma},
-        .flags = {g_grade.fxaa ? 1.f : 0.f, g_grade.bloom ? 1.f : 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
+        .flags = {g_grade.fxaa ? 1.f : 0.f, 0.f, g_grade.sharpen ? 1.f : 0.f, 0.f},
         .effects = {g_grade.intensity / 100.f, g_grade.threshold / 100.f, g_grade.radius / 10.f, 0.05f + g_grade.softness / 100.f * 0.7f},
-        .extra = {g_grade.strength / 100.f, g_grade.vibrance / 100.f, filmicStrength, 0.f},
+        .extra = {g_grade.strength / 100.f, g_grade.vibrance / 100.f, 0.f, 0.f},
     };
     g_queue.WriteBuffer(g_GradeBuffer, 0, &uniform, sizeof(uniform));
     g_grade.dirty = false;
