@@ -27,7 +27,7 @@ enum Index : int {
     kLottery999,        // 999 lottery draws left, kept (CP16/17)
     kMaxLevelsSeq,      // a new number: every general to level 200 and EXP MAX once (CP09)
     kMaxWeaponsSeq,     // a new number: every weapon owned, level MAX, 6 slots, bonuses MAX once (CP23-26)
-    kPerfectParry,      // re-issue the Classic L press edge during a 300 ms window
+    kPerfectParry,      // repeat the Classic L press edge for as long as Guard is held
     kCount
 };
 
