@@ -1118,7 +1118,7 @@ Lottery: 999 Draws	Undian: 999 Kali
 Keeps 999 BASARA lottery draws left.	Sisa undian BASARA tetap 999 kali.
 Max All Levels	Semua Level MAX
 With your save loaded: every general to level 200 and EXP MAX. The save keeps it.	Dengan save termuat: semua jenderal jadi level 200 dan EXP MAX. Tersimpan di save.
-Max All Weapons	Semua Senjata MAX
+Unlock All Weapons + MAX Level	Buka Semua Senjata + Level MAX
 With your save loaded: every weapon owned, level MAX, 6 gear slots and resource bonuses MAX. The save keeps it.	Dengan save termuat: semua senjata dimiliki, level MAX, 6 slot perlengkapan, dan bonus sumber daya MAX. Tersimpan di save.
 Apply	Terapkan
 Not possible yet: shop items and rebuying, lottery always Daikichi, local resource limits, Basara difficulty, no hit. Each needs the game's own code changed.	Belum bisa: barang toko dan beli ulang, undian selalu Daikichi, batas sumber daya lokal, tingkat kesulitan Basara, tanpa terkena serangan. Semuanya butuh perubahan pada kode game.
