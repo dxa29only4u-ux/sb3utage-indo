@@ -588,7 +588,7 @@ bool Sample(uint32_t chan, WiiRemoteInput::KpadSample& sample) {
     // follow it, for the code that still reads those.
     sample.hasClassic = true;
     intent.cl &= ~kClHome;  // Utage: the HOME Menu is an untranslated module (hbm.rso)
-    ApplyPerfectParryAssist(chan, inputBlocked, intent, sample);
+    ApplyPerfectParryAssist(inputBlocked, intent, sample);
     sample.clHold = intent.cl;
     const auto wpad = [&](uint32_t cl, uint32_t button) {
         if (intent.cl & cl) sample.hold |= button;
