@@ -3,7 +3,6 @@
 float UtageLockOnStickX();  // lock target (hle/basara_frameskip.cpp)
 void UtageLockOnPlayerStick(float x);
 
-#include "cheats_extra.h"
 #include "input_bindings.h"
 #include "keybinds.h"
 #include "memory.h"
@@ -431,18 +430,6 @@ void AnnounceLocked(uint32_t chan, bool pad, uint32_t port) {
     RT_LOGF(RT_TAG_RUNTIME, "player %u: %s as a sideways Wii Remote\n", chan + 1, source);
 }
 
-// While Guard is physically held, send a fresh Classic-L trigger edge on every input
-// sample. This keeps the game's native Just Guard check eligible for any incoming hit,
-// even when the hit arrives long after Guard was first pressed. Releasing Guard stops it.
-void ApplyPerfectParryAssist(bool inputBlocked, Intent& intent, WiiRemoteInput::KpadSample& sample) {
-    if (inputBlocked || !CheatsExtra::PerfectParryActive() || (intent.cl & kClL) == 0) {
-        return;
-    }
-
-    intent.triggerL = 255;
-    sample.clTrig |= kClL;
-}
-
 } // namespace
 
 void SetTouchState(uint32_t touchButtons, bool shake, float tilt) {
@@ -588,7 +575,6 @@ bool Sample(uint32_t chan, WiiRemoteInput::KpadSample& sample) {
     // follow it, for the code that still reads those.
     sample.hasClassic = true;
     intent.cl &= ~kClHome;  // Utage: the HOME Menu is an untranslated module (hbm.rso)
-    ApplyPerfectParryAssist(inputBlocked, intent, sample);
     sample.clHold = intent.cl;
     const auto wpad = [&](uint32_t cl, uint32_t button) {
         if (intent.cl & cl) sample.hold |= button;
