@@ -1488,8 +1488,8 @@ final class SettingsMenu {
         extraToggle(AppSettings.XC_LOTTERY, Tr.t("Lottery: 999 Draws"), Tr.t("Keeps 999 BASARA lottery draws left."));
         actionRow(Tr.t("Max All Levels"), Tr.t("With your save loaded: every general to level 200 and EXP MAX. The save "
                         + "keeps it."), Tr.t("Apply"), () -> bumpExtra(AppSettings.XC_MAX_LEVELS));
-        actionRow(Tr.t("Max All Weapons"), Tr.t("With your save loaded: every weapon owned, level MAX, 6 gear slots and "
-                        + "resource bonuses MAX. The save keeps it."), Tr.t("Apply"),
+        actionRow(Tr.t("Unlock All Weapons + MAX Level"), Tr.t("With your save loaded: unlock all seven weapons for every general "
+                        + "and set each weapon to level 100."), Tr.t("Apply"),
                 () -> bumpExtra(AppSettings.XC_MAX_WEAPONS));
         note(Tr.t("Not possible yet: shop items and rebuying, lottery always Daikichi, local resource limits, Basara "
                 + "difficulty, no hit. Each needs the game's own code changed."), Ui.MUTED);
@@ -1503,8 +1503,9 @@ final class SettingsMenu {
             return;
         }
         settings.setExtraCheat(which, settings.extraCheat(which) + 1);
-        android.widget.Toast.makeText(activity, Tr.t("Done: applied to your save in a moment. It stays once the game "
-                + "saves."), android.widget.Toast.LENGTH_LONG).show();
+        changed();  // save the new request and send it to the native runtime now
+        android.widget.Toast.makeText(activity, Tr.t("Request sent. The game applies it with your save loaded; check "
+                + "the equipment screen after a moment."), android.widget.Toast.LENGTH_LONG).show();
     }
 
     /** Gecko Codes (GeckoCodes, runtime/src/gecko.cpp): the switch, each code with what it can do, Add and Remove. */

@@ -47,13 +47,14 @@ bool RF(uint32_t a, float& f) {
     return true;
 }
 bool WF(uint32_t a, float f) { return W32(a, std::bit_cast<uint32_t>(f)); }
-void W8(uint32_t a, uint8_t v) {
+bool W8(uint32_t a, uint8_t v) {
     uint32_t word = 0;
     const uint32_t aligned = a & ~3u;
-    if (!R32(aligned, word)) return;
+    if (!R32(aligned, word)) return false;
     const unsigned shift = (3u - (a & 3u)) * 8u;
-    word = (word & ~(0xFFu << shift)) | (uint32_t(v) << shift);
-    W32(aligned, word);
+    const uint32_t mask = 0xFFu << shift;
+    const uint32_t updated = (word & ~mask) | (uint32_t(v) << shift);
+    return updated == word || W32(aligned, updated);
 }
 
 void LogOnce(bool& done, const char* what) {
@@ -216,17 +217,40 @@ void MaxLevels(uint32_t root) {
     RT_LOGF(RT_TAG_OS, "cheats: every general to level 200, EXP MAX\n");
 }
 
-void MaxWeapons(uint32_t root) {
-    for (uint32_t i = 0; i < 30u; ++i) {
-        for (uint32_t k = 0; k < 7u; ++k) {
-            const uint32_t w = root + 0xAEECu + i * 0x2D0u + 4u + k * 0x24u;
-            W8(w + 4u, 1);    // owned
-            W8(w + 7u, 100);  // level MAX (CodePark's value)
-            W8(w + 8u, 6);    // gear slots
-            for (uint32_t b = 0xCu; b <= 0x1Cu; b += 4u) W32(w + b, 10000u);
+bool MaxWeapons(uint32_t root) {
+    constexpr uint32_t kGeneralCount = 30u;
+    constexpr uint32_t kWeaponsPerGeneral = 7u;
+    constexpr uint32_t kTotalWeapons = kGeneralCount * kWeaponsPerGeneral;
+    uint32_t owned = 0;
+    uint32_t levelled = 0;
+
+    // Each general's equipment block is 0x2D0 bytes. Its seven 0x24-byte
+    // weapon records begin at +4; owned is byte +4 and weapon level is byte +7.
+    // These are the same fields used by the game's equipment-menu code at 0x80108B88.
+    for (uint32_t i = 0; i < kGeneralCount; ++i) {
+        for (uint32_t k = 0; k < kWeaponsPerGeneral; ++k) {
+            const uint32_t weapon = root + 0xAEECu + i * 0x2D0u + 4u + k * 0x24u;
+            if (W8(weapon + 4u, 1u)) ++owned;
+            if (W8(weapon + 7u, 100u)) ++levelled;
         }
     }
-    RT_LOGF(RT_TAG_OS, "cheats: every weapon owned, level MAX, 6 slots, bonuses MAX\n");
+
+    if (owned == kTotalWeapons && levelled == kTotalWeapons) {
+        static bool s_logged = false;
+        if (!s_logged) {
+            s_logged = true;
+            RT_LOGF(RT_TAG_OS, "cheats: unlocked and max-levelled all %u weapons\n", kTotalWeapons);
+        }
+        return true;
+    }
+
+    static bool s_pendingLogged = false;
+    if (!s_pendingLogged) {
+        s_pendingLogged = true;
+        RT_LOGF(RT_TAG_OS, "cheats: weapon apply pending (owned fields %u/%u, level fields %u/%u)\n",
+                owned, kTotalWeapons, levelled, kTotalWeapons);
+    }
+    return false;
 }
 
 } // namespace
@@ -288,9 +312,8 @@ void Apply() {
         g_levelsDone.store(levels, std::memory_order_relaxed);
         MaxLevels(root);
     }
-    if (weaponsDone >= 0 && weapons != weaponsDone) {
+    if (weaponsDone >= 0 && weapons != weaponsDone && MaxWeapons(root)) {
         g_weaponsDone.store(weapons, std::memory_order_relaxed);
-        MaxWeapons(root);
     }
 }
 
