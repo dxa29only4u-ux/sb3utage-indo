@@ -261,7 +261,8 @@ void ReArmUtageGuardEdge(uint32_t chan, const WiiRemoteInput::KpadSample& sample
     constexpr uint32_t kRecordChannel = 0x05;
     constexpr uint32_t kPreviousButtons = 0x110;
     constexpr uint32_t kClassicL = 0x2000;
-    constexpr uint32_t kGameGuardL = 0x00000100;
+    // In 0x807EB8C0, KPAD clHold bit 0x2000 (Classic L) maps to game mask 0x01000000.
+    constexpr uint32_t kGameGuardL = 0x01000000;
     constexpr uint32_t kRecordCount = 4;
 
     if (!CheatsExtra::PerfectParryActive() || !sample.hasClassic || (sample.clHold & kClassicL) == 0) {
