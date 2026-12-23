@@ -46,7 +46,6 @@ struct KpadSample {
     float nunchukAcc[3] = {};
     bool hasClassic = false;
     uint32_t clHold = 0;         // WPAD_CL_BUTTON_* bits
-    uint32_t clTrig = 0;         // Extra button-press edges ORed into KPADStatus.ex_status.cl.trig
     float clLStick[2] = {};      // Classic sticks, -1..1, +y up
     float clRStick[2] = {};
     int16_t clLStickRaw[2] = {}; // as WPADCLStatus reports them: -512..511, centre 0, +y up
